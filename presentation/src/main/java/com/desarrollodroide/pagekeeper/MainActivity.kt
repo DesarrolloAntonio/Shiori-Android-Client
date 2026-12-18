@@ -1,30 +1,24 @@
 package com.desarrollodroide.pagekeeper
 
-import android.content.Context
-import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
 import com.desarrollodroide.pagekeeper.extensions.openUrlInBrowser
-import com.desarrollodroide.pagekeeper.helpers.ThemeManager
-import com.desarrollodroide.pagekeeper.navigation.Navigation
-import org.koin.android.ext.android.inject
 import com.desarrollodroide.pagekeeper.extensions.shareEpubFile
 import com.desarrollodroide.pagekeeper.extensions.shareText
+import com.desarrollodroide.pagekeeper.helpers.ThemeManager
+import com.desarrollodroide.pagekeeper.navigation.Navigation
 import com.desarrollodroide.pagekeeper.ui.bookmarkeditor.BookmarkEditorActivity
-import java.util.Locale
+import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
 
     private val themeManager: ThemeManager by inject()
 
-    @RequiresApi(Build.VERSION_CODES.N)
     @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         // Draw behind the system bars and let them take their colour from the content underneath.
@@ -33,47 +27,43 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        //val context = this.updateLocale(Locale("iw"))
+        // Hold the first frame briefly while DataStore delivers the user's saved theme so the UI
+        // doesn't flash the default theme before applying light/dark/dynamic colors.
+        val contentView: View = findViewById(android.R.id.content)
+        contentView.viewTreeObserver.addOnPreDrawListener(
+            object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (themeManager.isLoaded.value) {
+                        contentView.viewTreeObserver.removeOnPreDrawListener(this)
+                        return true
+                    }
+                    return false
+                }
+            },
+        )
+
         setContent {
             ComposeSetup(themeManager = themeManager) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxSize()
-                ){
-                    Navigation(
-                        onFinish = {
-                            finish()
-                        },
-                        openUrlInBrowser = {
-                            openUrlInBrowser(it)
-                        },
-                        shareEpubFile = {
-                            shareEpubFile(it)
-                        },
-                        shareText = {
-                            shareText(it)
-                        },
-                        onAddManuallyClick = {
-                            startActivity(BookmarkEditorActivity.createManualIntent(this))
-                        }
-                    )
-                }
+                Navigation(
+                    onFinish = {
+                        finish()
+                    },
+                    openUrlInBrowser = {
+                        openUrlInBrowser(it)
+                    },
+                    shareEpubFile = {
+                        shareEpubFile(it)
+                    },
+                    shareText = {
+                        shareText(it)
+                    },
+                    onAddManuallyClick = {
+                        startActivity(BookmarkEditorActivity.createManualIntent(this))
+                    }
+                )
             }
         }
     }
-
-    override fun onResume() {
-        super.onResume()
-        // TODO: sync when endpoint is available
-    }
-}
-
-fun Context.updateLocale(locale: Locale): Context {
-    Locale.setDefault(locale)
-    val resources = this.resources
-    val config = resources.configuration
-    config.setLocale(locale)
-    return this.createConfigurationContext(config)
 }
 
 

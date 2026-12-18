@@ -18,6 +18,8 @@ interface SettingsPreferenceDataSource {
     val createArchiveFlow: Flow<Boolean>
     val hideTagFlow: Flow<Tag?>
     val selectedCategoriesFlow: Flow<List<String>>
+    val themeModeFlow: Flow<ThemeMode>
+    val useDynamicColorsFlow: Flow<Boolean>
 
     fun getUser(): Flow<User>
     suspend fun saveUser(

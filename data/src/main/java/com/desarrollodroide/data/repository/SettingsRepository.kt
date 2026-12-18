@@ -9,6 +9,8 @@ interface SettingsRepository {
     suspend fun getUserName(): Flow<String>
 
     val userDataStream: Flow<User>
+    val themeModeFlow: Flow<ThemeMode>
+    val useDynamicColorsFlow: Flow<Boolean>
     fun getThemeMode(): ThemeMode
     suspend fun setThemeMode(themeMode: ThemeMode)
 
