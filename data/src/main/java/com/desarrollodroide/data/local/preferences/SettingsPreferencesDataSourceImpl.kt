@@ -200,6 +200,13 @@ class SettingsPreferencesDataSourceImpl(
         }
     }
 
+    override val themeModeFlow: Flow<ThemeMode> by lazy {
+        dataStore.data.map { preferences ->
+            val modeName = preferences[THEME_MODE_KEY] ?: ThemeMode.AUTO.name
+            runCatching { ThemeMode.valueOf(modeName) }.getOrDefault(ThemeMode.AUTO)
+        }
+    }
+
     override fun getThemeMode(): ThemeMode {
         return runBlocking {
             val preferences = dataStore.data.firstOrNull()
@@ -260,6 +267,12 @@ class SettingsPreferencesDataSourceImpl(
     override suspend fun setCreateEbook(newValue: Boolean) {
         systemPreferences.updateData { preferences ->
             preferences.toBuilder().setCreateEbook(newValue).build()
+        }
+    }
+
+    override val useDynamicColorsFlow: Flow<Boolean> by lazy {
+        dataStore.data.map { preferences ->
+            preferences[USE_DYNAMIC_COLORS] ?: false
         }
     }
 

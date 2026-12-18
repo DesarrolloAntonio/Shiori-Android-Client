@@ -30,6 +30,12 @@ class SettingsRepositoryImpl(
     override val userDataStream: Flow<User> =
         settingsPreferenceDataSource.userDataStream
 
+    override val themeModeFlow: Flow<ThemeMode> =
+        settingsPreferenceDataSource.themeModeFlow
+
+    override val useDynamicColorsFlow: Flow<Boolean> =
+        settingsPreferenceDataSource.useDynamicColorsFlow
+
     override suspend fun setThemeMode(themeMode: ThemeMode) {
        settingsPreferenceDataSource.setTheme(themeMode)
     }

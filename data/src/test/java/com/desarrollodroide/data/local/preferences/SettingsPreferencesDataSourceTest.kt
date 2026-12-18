@@ -123,6 +123,40 @@ class SettingsPreferencesDataSourceImplTest {
         assertEquals(defaultThemeMode, actualThemeMode)
     }
 
+    @Test
+    fun `themeModeFlow emits persisted theme mode and defaults to AUTO`() = runTest {
+        whenever(preferencesDataStore.data).thenReturn(
+            flowOf(
+                preferencesOf(),
+                preferencesOf(THEME_MODE_KEY to ThemeMode.DARK.name),
+                preferencesOf(THEME_MODE_KEY to "INVALID_VALUE"),
+            )
+        )
+
+        settingsPreferencesDataSourceImpl.themeModeFlow.test {
+            assertEquals(ThemeMode.AUTO, awaitItem())
+            assertEquals(ThemeMode.DARK, awaitItem())
+            assertEquals(ThemeMode.AUTO, awaitItem())
+            awaitComplete()
+        }
+    }
+
+    @Test
+    fun `useDynamicColorsFlow emits persisted value and defaults to false`() = runTest {
+        whenever(preferencesDataStore.data).thenReturn(
+            flowOf(
+                preferencesOf(),
+                preferencesOf(USE_DYNAMIC_COLORS to true),
+            )
+        )
+
+        settingsPreferencesDataSourceImpl.useDynamicColorsFlow.test {
+            assertFalse(awaitItem())
+            assertTrue(awaitItem())
+            awaitComplete()
+        }
+    }
+
     // --- Categories Visibility Tests ---
 
     @Test
