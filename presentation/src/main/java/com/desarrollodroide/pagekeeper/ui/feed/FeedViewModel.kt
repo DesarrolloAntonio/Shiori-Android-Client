@@ -671,8 +671,8 @@ class FeedViewModel(
     }
 
     /**
-     * The library narrowed to this one tag, whatever was applied before. What tapping a tag in the
-     * Tags screen means.
+     * The library narrowed to this one tag, whatever was applied before. What tapping a tag means,
+     * in the Tags screen and on a card.
      *
      * Writes the selection outright rather than going through [addSelectedTag]: that one reads
      * [selectedTags], which is not being collected while the Tags screen is up, and so can be stale.
@@ -683,6 +683,9 @@ class FeedViewModel(
         viewModelScope.launch {
             settingsPreferenceDataSource.setSelectedCategories(listOf(tag.id.toString()))
         }
+        // [selectedTags] looks the id up in the list of tags. A sync brings bookmarks, not that
+        // list, so a card can carry a tag made elsewhere that is not in it yet.
+        if (_tagsState.value.data.orEmpty().none { it.id == tag.id }) getRemoteTags()
     }
 
     /** Back to the whole library: no search, no tags, out of the hidden tag view. */

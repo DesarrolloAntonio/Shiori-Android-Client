@@ -188,7 +188,11 @@ fun FeedContent(
                             onClickEpub = { getBookmark -> actions.onBookmarkEpub(getBookmark()) },
                             onClickSync = { getBookmark -> actions.onClickSync(getBookmark()) },
                             onClickRefresh = { getBookmark -> actions.onRefreshBookmark(getBookmark()) },
-                            onClickCategory = { },
+                            // While picking, a tap anywhere on a card picks it. Filtering here
+                            // would take the ones already picked off the screen.
+                            onClickCategory = { tag ->
+                                if (selectedIds.isNotEmpty()) actions.onToggleSelection(bookmark) else actions.onClickTag(tag)
+                            },
                             onToggleSelection = { actions.onToggleSelection(bookmark) },
                         ),
                     )

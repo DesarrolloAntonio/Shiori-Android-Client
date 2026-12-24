@@ -131,7 +131,7 @@ fun FeedScreen(
         onClearError = {
             feedViewModel.resetData()
         },
-        onCategoriesSelectedChanged = { categories -> },
+        onClickTag = feedViewModel::showOnlyTag,
     )
 
     LaunchedEffect(bookmarksPagingItems.loadState) {
@@ -363,8 +363,9 @@ data class FeedActions(
     val onBookmarkEpub: (Bookmark) -> Unit,
     val onClickSync: (Bookmark) -> Unit,
     val onClearError: () -> Unit,
-    val onCategoriesSelectedChanged: (List<Tag>) -> Unit,
     val onToggleSelection: (Bookmark) -> Unit = {},
     /** Re-fetch one bookmark rather than the whole library; the pending banner's action. */
     val onRefreshBookmark: (Bookmark) -> Unit = {},
+    /** A tag on a card: the library narrowed to it. */
+    val onClickTag: (Tag) -> Unit = {},
 )

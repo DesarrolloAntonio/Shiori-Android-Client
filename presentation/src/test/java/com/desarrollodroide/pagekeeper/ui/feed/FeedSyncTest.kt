@@ -17,6 +17,7 @@ import com.desarrollodroide.domain.usecase.GetTagsUseCase
 import com.desarrollodroide.domain.usecase.UpdateBookmarkCacheUseCase
 import com.desarrollodroide.model.Account
 import com.desarrollodroide.model.Bookmark
+import com.desarrollodroide.model.Tag
 import com.desarrollodroide.model.User
 import androidx.paging.PagingData
 import kotlinx.coroutines.Dispatchers
@@ -324,5 +325,18 @@ class FeedSyncTest {
         vm.clearDownloadError()
 
         assertEquals(null, vm.downloadUiState.value.error)
+    }
+
+    /** The filter goes through the list of tags, so a tag that came in with a sync has to be fetched. */
+    @Test
+    fun `filtering by a tag that is not in the list yet asks for the list`() = runTest(dispatcher) {
+        val vm = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        vm.showOnlyTag(Tag(id = 31, name = "from the web"))
+        testScheduler.advanceUntilIdle()
+
+        verify(preferences).setSelectedCategories(listOf("31"))
+        verify(getTagsUseCase).invoke(any(), any())
     }
 }

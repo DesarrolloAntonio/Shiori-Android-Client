@@ -43,7 +43,6 @@ class FeedEmptyStateTest {
         onBookmarkEpub = {},
         onClickSync = {},
         onClearError = {},
-        onCategoriesSelectedChanged = {},
     )
 
     /** Never completes, so the pager stays in its initial Loading state. */

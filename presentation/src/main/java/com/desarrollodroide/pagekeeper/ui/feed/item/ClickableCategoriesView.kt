@@ -38,11 +38,15 @@ fun ClickableCategoriesView(
             val colors = keyedColors(category.name)
             AssistChip(
                 onClick = { onClickCategory(category) },
+                // A tag typed here has no id until its bookmark uploads: nothing to filter by yet.
+                enabled = category.id > 0,
                 label = { Text(category.name, fontWeight = FontWeight.Bold) },
                 shape = MaterialTheme.shapes.small,
                 colors = AssistChipDefaults.assistChipColors(
                     containerColor = colors.container,
                     labelColor = colors.content,
+                    disabledContainerColor = colors.container,
+                    disabledLabelColor = colors.content,
                 ),
                 border = null,
             )
