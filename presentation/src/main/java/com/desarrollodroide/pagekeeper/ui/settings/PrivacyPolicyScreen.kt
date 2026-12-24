@@ -13,29 +13,38 @@ fun PrivacyPolicyScreen(
     )
 }
 
+// Has to match what the app does. Anything new that is stored or sent belongs here too.
 private val PrivacyPolicySections = listOf(
         LegalSection(
-            heading = "Privacy Policy of Shiori",
-            body = "This Privacy Policy outlines our policies and procedures on the collection, use, and disclosure of personal information. Shiori values your privacy and is committed to protecting it through our compliance with this policy. Our app is designed not to collect or store any personal data from our users, ensuring your privacy and security.",
+            heading = "In short",
+            body = "Shiori is a client for a Shiori server that you choose. It has no server of its own, no ads and no analytics. What it stores stays on your phone, and what it sends goes to your server. We never receive any of it.",
         ),
         LegalSection(
-            heading = "Data Collection and Use",
-            body = "As a commitment to your privacy, Shiori does not gather, store, or process any personal data. This includes but is not limited to personal identifiers, contact details, usage data, and location information.",
+            heading = "What is stored on your phone",
+            body = "The address of your server, your user name, your password and your session. Your password is encrypted with a key held by Android. If Android cannot provide that key, it is stored without encryption, in the app's private storage.\n\nA copy of your library: bookmarks, tags, the articles you have opened, thumbnails and the ebooks you download.\n\nYour settings, and the technical details of the last time the app crashed. That report is not sent to anyone.",
         ),
         LegalSection(
-            heading = "Third-Party Services",
-            body = "Shiori does not share any personal data with third parties as no personal data is collected. However, users should be aware that third-party services used by the app may collect their own data.",
+            heading = "What is sent, and to whom",
+            body = "Your user name and password go to your server when you log in, and again when the app has to renew an expired session. Your bookmarks and the changes you make to them go there too. Whoever runs that server can see them, under their own rules.\n\nIf the address of your server starts with http:// instead of https://, that traffic is not encrypted, and others on the same network could read it.",
         ),
         LegalSection(
-            heading = "Security",
-            body = "The security of your personal information is important to us. As we do not collect personal data, there is no risk of your personal information being accessed from our app.",
+            heading = "Other websites",
+            body = "When you read an article, its pictures may come from the website it was published on. That website then sees your IP address, as it would in a browser. Links you open and things you share go to the app you choose for them.",
         ),
         LegalSection(
-            heading = "Changes to This Privacy Policy",
-            body = "We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page and updating the 'Effective as of' date at the top of this policy. We may also provide notice to you in other ways in our discretion, such as through contact information you have provided.",
+            heading = "App stores",
+            body = "If you installed Shiori from Google Play, Google may show us crash reports and usage figures that do not identify you, depending on the settings of your phone and your Google account. Other stores have their own policies.",
         ),
         LegalSection(
-            heading = "Contact Us",
-            body = "For questions or concerns about this Privacy Policy, please contact us via email at desarrollodroide@gmail.com or through other communication channels as provided in our app.",
+            heading = "How to delete it",
+            body = "Logging out removes your session, your password and your library from the phone, along with your thumbnails. If you ticked \"Fill in my details after logging out\", the server address, user name and password stay until you log in again without it.\n\nDownloaded ebooks and the last crash report stay until you clear the app's data in Android settings or uninstall it. Nothing is deleted from your server: that is done there.",
+        ),
+        LegalSection(
+            heading = "Changes to this policy",
+            body = "If the app starts to store or send anything else, this page will say so in the version that does it.",
+        ),
+        LegalSection(
+            heading = "Contact",
+            body = "For questions about this policy, write to desarrollodroide@gmail.com.",
         ),
 )
