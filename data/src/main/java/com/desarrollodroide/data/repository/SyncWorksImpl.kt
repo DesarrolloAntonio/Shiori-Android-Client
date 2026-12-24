@@ -124,10 +124,12 @@ class SyncWorksImpl(
             if (operationType != null && bookmarkId != null) {
                 val bookmark = bookmarksDao.getBookmarkById(bookmarkId)?.toDomainModel()
 
-                if (shouldRequeue(operationType, workInfo.state, rowExists = bookmark != null) && bookmark != null) {
+                if (shouldRequeue(operationType, workInfo.state, rowExists = bookmark != null)) {
                     scheduleSyncWork(
                         operationType,
-                        bookmark,
+                        // A delete has no row left, and needs none: it sends the id, and the title
+                        // is only what the sheet calls it.
+                        bookmark ?: deletedBookmark(bookmarkId, title = workInfo.getBookmarkTitle().orEmpty()),
                         removedTagNames = workInfo.getRemovedTagNames(),
                         editedFields = workInfo.getEditedFields(),
                     )
@@ -232,11 +234,19 @@ internal fun holdsLocalChange(operationType: SyncOperationType?, state: WorkInfo
  *
  * Never a CACHE job: its options travel only in the original request, and the copy made here had
  * none, so it failed on every attempt. Never a running job, which REPLACE would cancel mid-request.
+ *
+ * Only a delete goes without its row, which it removes before it is queued. Asking for it meant a
+ * delete that had given up could never be sent again.
  */
 internal fun shouldRequeue(operationType: SyncOperationType, state: WorkInfo.State, rowExists: Boolean): Boolean =
     operationType != SyncOperationType.CACHE &&
-        rowExists &&
+        (rowExists || operationType == SyncOperationType.DELETE) &&
         state in setOf(WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED, WorkInfo.State.FAILED)
+
+/** What is left of a bookmark whose delete is still to be sent. */
+private fun deletedBookmark(id: Int, title: String) = Bookmark(
+    url = "", title = title, tags = emptyList(), public = 0, createArchive = false, createEbook = false,
+).copy(id = id)
 
 private const val REMOVED_TAGS_PREFIX = "removedTags_"
 

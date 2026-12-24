@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -69,6 +70,31 @@ class LogoutDiscardsSyncJobsTest {
 
         assertEquals(emptySet<Int>(), syncWorks.bookmarkIdsWithPendingChanges())
         assertEquals(emptyList<WorkInfo>(), workManager.getWorkInfosByTag("worker_${SyncWorker::class.java.name}").get())
+    }
+
+    /**
+     * "Retry all" over a delete that gave up: it takes the failed job's place, so the sheet stops
+     * saying it failed, and waits for its turn. Its row went when the user deleted it.
+     */
+    @Test
+    fun retryingAFailedDeleteReplacesTheFailedJob() = runBlocking {
+        val failed = OneTimeWorkRequestBuilder<GivesUp>()
+            .addTag("worker_${SyncWorker::class.java.name}")
+            .addTag("operationType_DELETE")
+            .addTag("bookmarkId_102")
+            .addTag("bookmarkTitle_QA_Acc01")
+            .build()
+        workManager.beginUniqueWork("sync_bookmark_DELETE_102", ExistingWorkPolicy.REPLACE, failed).enqueue().result.get()
+        assertEquals(WorkInfo.State.FAILED, workManager.getWorkInfoById(failed.id).get()?.state)
+        assertEquals(true, syncWorks.hasDeleteFor(102))
+        assertEquals(false, syncWorks.hasDeleteFor(103))
+
+        syncWorks.retryAllPendingJobs()
+
+        val jobs = workManager.getWorkInfosByTag("worker_${SyncWorker::class.java.name}").get()
+        // The test WorkManager never meets the network constraint, so the new job stays waiting.
+        assertEquals(listOf(WorkInfo.State.ENQUEUED), jobs.map { it.state })
+        assertEquals(setOf(102), syncWorks.bookmarkIdsWithPendingChanges())
     }
 
     /** A job tagged exactly as `SyncWorksImpl.scheduleSyncWork` tags one, whose worker gives up at once. */
