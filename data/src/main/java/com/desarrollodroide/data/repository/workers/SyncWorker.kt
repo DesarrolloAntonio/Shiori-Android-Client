@@ -18,6 +18,7 @@ import com.desarrollodroide.data.mapper.toProtoEntity
 import com.desarrollodroide.network.model.SessionDTO
 import com.desarrollodroide.data.repository.AuthRepository
 import com.desarrollodroide.data.repository.BookmarksRepository
+import com.desarrollodroide.data.repository.SyncWorks
 import com.desarrollodroide.data.repository.editedFieldsFromString
 import com.desarrollodroide.data.repository.removedTagNamesFromJson
 import com.desarrollodroide.model.Bookmark
@@ -45,6 +46,7 @@ class SyncWorker(
     private val bookmarksDao: BookmarksDao by inject()
     private val settingsPreferenceDataSource: SettingsPreferenceDataSource by inject()
     private val authRepository: AuthRepository by inject()
+    private val syncWorks: SyncWorks by inject()
 
     override suspend fun doWork(): Result {
         val operationType = inputData.getString("operationType")?.let { SyncOperationType.valueOf(it) }
@@ -176,10 +178,20 @@ class SyncWorker(
         when (operationType) {
             SyncOperationType.CREATE -> {
                 val updatedBookmark = syncCreateBookmark(xSession, serverUrl, bookmarkId)
-                bookmarksDao.deleteBookmarkById(bookmarkId)
-                bookmarksDao.insertBookmark(updatedBookmark.toEntityModel(
-                    modified = serverTimestampNow()
-                ))
+                // The request lasts as long as the server takes to read the page, and the user can
+                // delete the bookmark meanwhile. That job only knew the temporary id, so it is the
+                // one just created that has to go. The delete is what is asked for, not the
+                // missing row: Check removes it too, when it stores the server's copy.
+                val rowWasThere = bookmarksDao.deleteBookmarkById(bookmarkId) > 0
+                when {
+                    !rowWasThere && syncWorks.hasDeleteFor(bookmarkId) ->
+                        syncWorks.scheduleSyncWork(SyncOperationType.DELETE, updatedBookmark)
+                    // A logout emptied the table. The bookmark is not the next account's.
+                    !rowWasThere && settingsPreferenceDataSource.getSession().isEmpty() -> Unit
+                    else -> bookmarksDao.insertBookmark(updatedBookmark.toEntityModel(
+                        modified = serverTimestampNow()
+                    ))
+                }
                 val outputData = workDataOf(
                     "syncResult" to "SUCCESS",
                     "originalBookmarkId" to bookmarkId,

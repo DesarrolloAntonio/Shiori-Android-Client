@@ -150,6 +150,13 @@ class SyncWorksImpl(
             .toSet()
     }
 
+    // Finished ones count too: WorkManager keeps them for a day, and the delete of a temporary id
+    // succeeds at once, because the server has nothing under it.
+    override suspend fun hasDeleteFor(bookmarkId: Int): Boolean = withContext(Dispatchers.IO) {
+        workManager.getWorkInfosForUniqueWork("sync_bookmark_${SyncOperationType.DELETE.name}_$bookmarkId").get()
+            .any { it.state != WorkInfo.State.CANCELLED }
+    }
+
     override suspend fun bookmarkIdsWithPendingChanges(): Set<Int> = withContext(Dispatchers.IO) {
         workManager.getWorkInfosByTag("worker_${SyncWorker::class.java.name}").get()
             .filter { holdsLocalChange(it.getSyncOperationType(), it.state) }

@@ -29,6 +29,12 @@ interface SyncWorks {
     /** The same for the title and excerpt: what a waiting edit of [bookmarkId] had changed. */
     suspend fun pendingEditedFields(bookmarkId: Int): Set<EditedField>
 
+    /**
+     * Whether the user has deleted [bookmarkId], sent or not. For a bookmark still uploading: its
+     * row can be missing for other reasons, and only this one means it should not exist.
+     */
+    suspend fun hasDeleteFor(bookmarkId: Int): Boolean
+
     /** Bookmarks holding an edit or a delete that has not reached the server yet. */
     suspend fun bookmarkIdsWithPendingChanges(): Set<Int>
 
