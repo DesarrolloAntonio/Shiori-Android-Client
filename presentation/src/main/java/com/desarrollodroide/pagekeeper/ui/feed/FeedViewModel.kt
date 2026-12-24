@@ -355,17 +355,25 @@ class FeedViewModel(
         viewModelScope.launch {
             _refreshingBookmarks.update { it + bookmark.id }
             try {
-                // Three outcomes, and the two that change nothing on screen have to say so or
-                // the button reads as dead: the server could not be reached, the server has
-                // nothing new yet, or the card updates on its own from Room.
+                // An outcome that changes nothing on screen has to say so, or the button reads as
+                // dead. Only a stored copy goes without a message: the card updates from Room.
                 runCatching {
                     bookmarksRepository.refreshBookmark(
-                        xSession = _xSessionId.value,
+                        // Read now: the sync worker may have signed in again since the list opened,
+                        // and with the old session this would ask for a login nobody needs.
+                        xSession = settingsPreferenceDataSource.getSession(),
                         serverUrl = _serverUrl.value,
                         bookmark = bookmark,
                     )
                 }.onSuccess { refreshed ->
                     when (refreshed) {
+                        // The dialog a sync shows, with its way to the login.
+                        BookmarkRefresh.SessionExpired ->
+                            _bookmarksUiState.error(errorMessage = SESSION_HAS_BEEN_EXPIRED)
+
+                        is BookmarkRefresh.Refused ->
+                            _transientMessage.value = "Could not check: the server answered HTTP ${refreshed.statusCode}"
+
                         BookmarkRefresh.NotOnServer ->
                             _transientMessage.value = "The server does not have this bookmark yet"
 

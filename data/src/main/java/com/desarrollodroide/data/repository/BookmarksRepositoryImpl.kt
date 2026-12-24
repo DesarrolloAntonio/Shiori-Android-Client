@@ -301,7 +301,11 @@ class BookmarksRepositoryImpl(
                 "?keyword=${URLEncoder.encode(bookmark.url, "UTF-8")}"
         )
         if (!response.isSuccessful) {
-            throw IllegalStateException("Could not refresh bookmark: ${response.code()}")
+            return if (response.errorBody()?.string() == SESSION_HAS_BEEN_EXPIRED) {
+                BookmarkRefresh.SessionExpired
+            } else {
+                BookmarkRefresh.Refused(response.code())
+            }
         }
         // keyword is a substring match, so the response can hold more than the one asked for.
         val match = response.body()?.resolvedBookmarks()

@@ -120,4 +120,10 @@ sealed interface BookmarkRefresh {
    * sends the row as it is stored. The upload writes the server's answer to Room when it lands.
    */
   data object WaitingForUpload : BookmarkRefresh
+
+  /** The server no longer accepts the session: the user has to log in again. */
+  data object SessionExpired : BookmarkRefresh
+
+  /** The server, or a proxy in front of it, answered with an error. */
+  data class Refused(val statusCode: Int) : BookmarkRefresh
 }

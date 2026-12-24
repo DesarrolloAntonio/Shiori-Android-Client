@@ -2,6 +2,8 @@ package com.desarrollodroide.pagekeeper.ui.feed
 
 import com.desarrollodroide.data.local.preferences.SettingsPreferenceDataSource
 import com.desarrollodroide.data.local.room.dao.BookmarksDao
+import com.desarrollodroide.data.helpers.SESSION_HAS_BEEN_EXPIRED
+import com.desarrollodroide.data.repository.BookmarkRefresh
 import com.desarrollodroide.data.repository.BookmarksRepository
 import com.desarrollodroide.data.repository.SyncStatus
 import com.desarrollodroide.data.repository.SyncWorks
@@ -14,6 +16,7 @@ import com.desarrollodroide.domain.usecase.GetLocalPagingBookmarksUseCase
 import com.desarrollodroide.domain.usecase.GetTagsUseCase
 import com.desarrollodroide.domain.usecase.UpdateBookmarkCacheUseCase
 import com.desarrollodroide.model.Account
+import com.desarrollodroide.model.Bookmark
 import com.desarrollodroide.model.User
 import androidx.paging.PagingData
 import kotlinx.coroutines.Dispatchers
@@ -34,8 +37,10 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
+import org.mockito.kotlin.verify
 
 /**
  * How often the app walks the whole server.
@@ -96,6 +101,8 @@ class FeedSyncTest {
             }
         }
 
+    private val bookmarksRepository: BookmarksRepository = mock()
+
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(dispatcher)
@@ -118,7 +125,7 @@ class FeedSyncTest {
         getAllRemoteBookmarksUseCase = getAllRemoteBookmarksUseCase,
         deleteLocalBookmarkUseCase = mock<DeleteLocalBookmarkUseCase>(),
         syncManager = mock<SyncWorks>(),
-        bookmarksRepository = mock<BookmarksRepository>(),
+        bookmarksRepository = bookmarksRepository,
         tagsRepository = mock<TagsRepository>(),
     )
 
@@ -254,5 +261,53 @@ class FeedSyncTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(null, viewModel.transientMessage.value)
+    }
+
+    private fun checkAnswers(answer: BookmarkRefresh) = bookmarksRepository.stub {
+        onBlocking { refreshBookmark(any(), any(), any()) } doReturn answer
+    }
+
+    /** "Check" said "Could not reach the server" to someone who only had to log in again. */
+    @Test
+    fun `checking a bookmark with an expired session offers the login`() = runTest(dispatcher) {
+        checkAnswers(BookmarkRefresh.SessionExpired)
+        val vm = viewModel()
+
+        vm.refreshBookmark(Bookmark.mock())
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(SESSION_HAS_BEEN_EXPIRED, vm.bookmarksUiState.value.error)
+        assertEquals(null, vm.transientMessage.value)
+    }
+
+    /** The pair: a proxy's error is told as one, and asks for no login. */
+    @Test
+    fun `checking a bookmark the server refuses gives the status`() = runTest(dispatcher) {
+        checkAnswers(BookmarkRefresh.Refused(502))
+        val vm = viewModel()
+
+        vm.refreshBookmark(Bookmark.mock())
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("Could not check: the server answered HTTP 502", vm.transientMessage.value)
+        assertEquals(null, vm.bookmarksUiState.value.error)
+    }
+
+    /**
+     * The sync worker signs in again on its own and stores the new session. With the one read when
+     * the list opened, Check would ask for a login that nobody needs.
+     */
+    @Test
+    fun `checking a bookmark uses the session stored now`() = runTest(dispatcher) {
+        checkAnswers(BookmarkRefresh.NotOnServer)
+        val vm = viewModel()
+        vm.initializeIfNeeded()
+        testScheduler.advanceUntilIdle()
+        preferences.stub { onBlocking { getSession() } doReturn "renewed" }
+
+        vm.refreshBookmark(Bookmark.mock())
+        testScheduler.advanceUntilIdle()
+
+        verify(bookmarksRepository).refreshBookmark(eq("renewed"), any(), any())
     }
 }

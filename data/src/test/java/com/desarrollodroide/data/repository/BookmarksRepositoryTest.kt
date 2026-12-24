@@ -716,6 +716,31 @@ class BookmarksRepositoryTest {
     }
 
     /**
+     * Check threw the same failure for every refusal, and the feed read it as a server that could
+     * not be reached. An expired session is one the user can fix, by logging in.
+     */
+    @Test
+    fun `refreshing a bookmark with an expired session says so`() = runTest {
+        `when`(apiService.getPagingBookmarks(anyString(), anyString()))
+            .thenReturn(Response.error(401, SESSION_HAS_BEEN_EXPIRED.toResponseBody("text/plain".toMediaTypeOrNull())))
+
+        val result = bookmarksRepository.refreshBookmark("session", "http://test.com", pageWith97And98.bookmarks!!.first().toDomainModel())
+
+        assertEquals(BookmarkRefresh.SessionExpired, result)
+    }
+
+    /** The pair: any other refusal is not a session, and carries its status. */
+    @Test
+    fun `refreshing a bookmark the server refuses says with which status`() = runTest {
+        `when`(apiService.getPagingBookmarks(anyString(), anyString()))
+            .thenReturn(Response.error(502, "<html>Bad Gateway</html>".toResponseBody("text/html".toMediaTypeOrNull())))
+
+        val result = bookmarksRepository.refreshBookmark("session", "http://test.com", pageWith97And98.bookmarks!!.first().toDomainModel())
+
+        assertEquals(BookmarkRefresh.Refused(502), result)
+    }
+
+    /**
      * Check on the pending banner is a refresh too, and must leave a queued edit alone the way a
      * sync does. A bookmark with nothing scraped still shows the banner after its tags are edited
      * offline; writing the server's copy over it meant the upload then sent the server's tags back.
