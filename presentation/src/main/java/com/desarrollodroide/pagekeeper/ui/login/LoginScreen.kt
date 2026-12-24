@@ -126,7 +126,8 @@ fun LoginContent(
             openDialog = remember { mutableStateOf(true) },
             onConfirm = {
                 onClearError.invoke()
-            }
+            },
+            onDismissRequest = onClearError,
         )
         Log.v("loginUiState", "Error")
     }
@@ -139,7 +140,9 @@ fun LoginContent(
             openDialog = remember { mutableStateOf(true) },
             onConfirm = {
                 onClearError.invoke()
-            }
+            },
+            // The form below is only drawn without an error, so closing this has to clear it.
+            onDismissRequest = onClearError,
         )
         Log.v("loginUiState", "Error")
     } else if (loginUiState.data == null && !loginUiState.idle) {

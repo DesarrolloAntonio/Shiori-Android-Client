@@ -201,6 +201,8 @@ fun SimpleDialog(
     openDialog: MutableState<Boolean>,
     onConfirm: (() -> Unit)? = null,
     onDismiss: (() -> Unit)? = null,
+    // Back, or a tap outside. Not onDismiss, which is the dismiss button's own action.
+    onDismissRequest: (() -> Unit)? = null,
     properties: DialogProperties = DialogProperties(),
     tone: DialogTone = DialogTone.Brand,
     destructive: Boolean = false,
@@ -213,6 +215,7 @@ fun SimpleDialog(
                 // button. If you want to disable that functionality, simply use an empty
                 // onDismissRequest.
                 openDialog.value = false
+                onDismissRequest?.invoke()
             },
             title = title,
             icon = icon,
@@ -274,6 +277,7 @@ fun ConfirmDialog(
     icon: ImageVector? = null,
     onConfirm: (() -> Unit)? = null,
     onDismiss: (() -> Unit)? = null,
+    onDismissRequest: (() -> Unit)? = null,
     openDialog: MutableState<Boolean>,
     properties: DialogProperties = DialogProperties(),
     tone: DialogTone = DialogTone.Brand,
@@ -286,6 +290,7 @@ fun ConfirmDialog(
         icon = icon,
         onConfirm = onConfirm,
         onDismiss = onDismiss,
+        onDismissRequest = onDismissRequest,
         confirmButtonText = confirmButton,
         dismissButtonText = dismissButton,
         openDialog = openDialog,
