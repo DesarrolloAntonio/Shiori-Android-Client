@@ -1,8 +1,5 @@
 package com.desarrollodroide.model
 
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-
 data class Bookmark (
     val id: Int,
     val url: String,
@@ -70,8 +67,8 @@ data class Bookmark (
         excerpt = "",
         author = "",
         public = public,
-        createAt = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
-        modified = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
+        createAt = serverTimestampNow(),
+        modified = serverTimestampNow(),
         imageURL = "",
         hasContent = false,
         hasArchive = false,
