@@ -49,7 +49,10 @@ class BookmarkEditorActivity : ComponentActivity() {
 
         val mode = intent.getStringExtra(EXTRA_MODE)
         if (mode == BookmarkEditorType.ADD_MANUALLY.name) {
-            setupBookmarkEditor(BookmarkEditorType.ADD_MANUALLY, "", "")
+            lifecycleScope.launch {
+                bookmarkViewModel.awaitDefaults()
+                setupBookmarkEditor(BookmarkEditorType.ADD_MANUALLY, "", "")
+            }
             return
         }
 
@@ -83,8 +86,10 @@ class BookmarkEditorActivity : ComponentActivity() {
         lifecycleScope.launch {
             if (sharedUrl.isNotEmpty()) {
                 if (bookmarkViewModel.userHasSession()) {
+                    bookmarkViewModel.awaitDefaults()
                     if (bookmarkViewModel.autoAddBookmark) {
-                        bookmarkViewModel.autoAddBookmark(sharedUrl, title)
+                        // Closing the activity ends the view model's scope, and the save with it.
+                        bookmarkViewModel.autoAddBookmark(sharedUrl, title).join()
                         Toast.makeText(this@BookmarkEditorActivity, "Bookmark saved", Toast.LENGTH_LONG).show()
                         finish()
                     } else {

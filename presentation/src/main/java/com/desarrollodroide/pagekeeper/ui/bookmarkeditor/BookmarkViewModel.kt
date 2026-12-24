@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -35,19 +36,27 @@ class BookmarkViewModel(
     var autoAddBookmark: Boolean = false
         private set
 
+    var makeArchivePublic: Boolean = false
+    var createEbook: Boolean = false
+    var createArchive: Boolean = false
+
     private val _bookmarkUiState = MutableStateFlow(UiState<Bookmark>(idle = true))
     val bookmarkUiState = _bookmarkUiState.asStateFlow()
 
     private val _toastMessage = MutableStateFlow<String?>(null)
     val toastMessage = _toastMessage.asStateFlow()
 
-    init {
-        viewModelScope.launch {
-            backendUrl = userPreferences.getUrl()
-            initializePreferences()
-        }
-
+    private val defaultsLoaded: Job = viewModelScope.launch {
+        backendUrl = userPreferences.getUrl()
+        initializePreferences()
     }
+
+    /**
+     * Waits for the defaults chosen in Settings. [autoAddBookmark], [createArchive], [createEbook]
+     * and [makeArchivePublic] are false until then, whatever Settings says, so the activity has to
+     * call this before it decides anything from them or draws the editor.
+     */
+    suspend fun awaitDefaults() = defaultsLoaded.join()
 
     private suspend fun initializePreferences() {
         makeArchivePublic = settingsPreferenceDataSource.makeArchivePublicFlow.first()
@@ -55,10 +64,6 @@ class BookmarkViewModel(
         createArchive = settingsPreferenceDataSource.createArchiveFlow.first()
         autoAddBookmark = settingsPreferenceDataSource.autoAddBookmarkFlow.first()
     }
-
-    var makeArchivePublic: Boolean = false
-    var createEbook: Boolean = false
-    var createArchive: Boolean = false
 
     val availableTags: StateFlow<List<Tag>> = bookmarkDatabase.getAll()
         .map { bookmarks ->
@@ -70,19 +75,25 @@ class BookmarkViewModel(
             initialValue = listOf()
         )
 
+    private var autoAddJob: Job? = null
+
+    /**
+     * Saves the shared link with the defaults. The job ends once it is stored and queued.
+     *
+     * Only once per share: a rotation while it saves recreates the activity, which asks again with
+     * the same link, and this view model is still the same one.
+     */
     fun autoAddBookmark(
         url: String,
         title: String,
-    ) = viewModelScope.launch {
-        saveBookmark(
-            url = url,
-            title = title,
-            tags = emptyList(),
-            createArchive = createArchive,
-            makeArchivePublic = makeArchivePublic,
-            createEbook = createEbook
-        )
-    }
+    ): Job = autoAddJob ?: saveBookmark(
+        url = url,
+        title = title,
+        tags = emptyList(),
+        createArchive = createArchive,
+        makeArchivePublic = makeArchivePublic,
+        createEbook = createEbook
+    ).also { autoAddJob = it }
 
     fun saveBookmark(
         url: String,
