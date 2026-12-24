@@ -186,6 +186,12 @@ class BookmarksRepositoryImpl(
                     emit(SyncStatus.Error(Result.ErrorType.SessionExpired(message = SESSION_HAS_BEEN_EXPIRED)))
                     return@flow
                 }
+                // Any other failure ends the sync here, before the prune. A 502 from a proxy has no
+                // body, so it looked like the last page and everything after it was deleted.
+                if (!bookmarksDto.isSuccessful) {
+                    emit(SyncStatus.Error(Result.ErrorType.HttpError(statusCode = bookmarksDto.code())))
+                    return@flow
+                }
                 val bookmarks = bookmarksDto.body()?.resolvedBookmarks()?.map { it.toEntityModel() }
                     ?: emptyList()
 

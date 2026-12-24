@@ -294,6 +294,48 @@ class BookmarksRepositoryTest {
     }
 
     /**
+     * A reverse proxy answering 502 for one page has no body, which read as "that was the last
+     * page": the sync pruned everything on the pages it never got, and said it had completed.
+     */
+    @Test
+    fun `an http error on a later page prunes nothing and is reported`() = runTest {
+        val page1 = pageWith97And98.copy(maxPage = 3)
+        `when`(apiService.getPagingBookmarks(anyString(), anyString()))
+            .thenReturn(Response.success(page1))
+            .thenReturn(Response.error(502, "<html>Bad Gateway</html>".toResponseBody("text/html".toMediaTypeOrNull())))
+
+        val statuses = bookmarksRepository.syncAllBookmarks("session", "http://test.com").toList()
+
+        verify(bookmarksDao, never()).deleteBookmarksNotIn(anyList())
+        verify(bookmarkHtmlDao, never()).deleteOrphanedHtml()
+        val error = (statuses.last() as SyncStatus.Error).error
+        assertTrue(error is Result.ErrorType.HttpError, "was $error")
+        assertEquals(502, error.statusCode)
+    }
+
+    /** On the first page nothing was pruned, but the refresh passed for one that had worked. */
+    @Test
+    fun `an http error on the first page is reported`() = runTest {
+        `when`(apiService.getPagingBookmarks(anyString(), anyString()))
+            .thenReturn(Response.error(503, "".toResponseBody("text/html".toMediaTypeOrNull())))
+
+        val statuses = bookmarksRepository.syncAllBookmarks("session", "http://test.com").toList()
+
+        assertEquals(503, (statuses.last() as? SyncStatus.Error)?.error?.statusCode, "ended in ${statuses.last()}")
+    }
+
+    /** The pair: an expired session still ends as one, since that is what offers the login. */
+    @Test
+    fun `an expired session during a sync is still reported as such`() = runTest {
+        `when`(apiService.getPagingBookmarks(anyString(), anyString()))
+            .thenReturn(Response.error(401, SESSION_HAS_BEEN_EXPIRED.toResponseBody("text/plain".toMediaTypeOrNull())))
+
+        val statuses = bookmarksRepository.syncAllBookmarks("session", "http://test.com").toList()
+
+        assertTrue((statuses.last() as SyncStatus.Error).error is Result.ErrorType.SessionExpired)
+    }
+
+    /**
      * Editing a bookmark can change its tags, so the write has to replace the cross references.
      *
      * The plain update only writes the bookmark row. Tag filtering reads
