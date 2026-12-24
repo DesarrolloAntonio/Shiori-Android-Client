@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.Flow
  */
 private const val MAX_SERVER_BOOKMARK_ID = 1_000_000
 
+/** Below the 999 variables SQLite allows in one statement up to Android 11. */
+private const val MAX_IDS_PER_STATEMENT = 900
+
 @Dao
 interface BookmarksDao {
 
@@ -225,9 +228,26 @@ interface BookmarksDao {
    * Rows under a temporary id are left alone. They are bookmarks whose create has not reached the
    * server yet, so no server listing can contain them; pruning them deleted the bookmark before its
    * create job ran, and the job then reported success over a row that no longer existed.
+   *
+   * The ids to keep are compared here rather than in the statement. As `NOT IN (:keepIds)` each
+   * one was a variable, and a library larger than SQLite's limit failed every sync at this point.
    */
-  @Query("DELETE FROM bookmarks WHERE id NOT IN (:keepIds) AND id <= $MAX_SERVER_BOOKMARK_ID")
-  suspend fun deleteBookmarksNotIn(keepIds: List<Int>)
+  @Transaction
+  suspend fun deleteBookmarksNotIn(keepIds: List<Int>) {
+    val keep = keepIds.toHashSet()
+    getServerBookmarkIds()
+      .filterNot { it in keep }
+      .chunked(MAX_IDS_PER_STATEMENT)
+      .forEach { deleteBookmarksByIds(it) }
+  }
+
+  /** Every stored id the server gave, so none of the temporary ones. */
+  @Query("SELECT id FROM bookmarks WHERE id <= $MAX_SERVER_BOOKMARK_ID")
+  suspend fun getServerBookmarkIds(): List<Int>
+
+  /** At most [MAX_IDS_PER_STATEMENT] at a time: each id is a variable of the statement. */
+  @Query("DELETE FROM bookmarks WHERE id IN (:ids)")
+  suspend fun deleteBookmarksByIds(ids: List<Int>)
 
   /**
    * Appends a page of bookmarks and their tag cross references in one transaction.

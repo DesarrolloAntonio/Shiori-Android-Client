@@ -308,6 +308,33 @@ class BookmarksDaoTest {
         assertNotNull(bookmarksDao.getBookmarkById(2))
     }
 
+    /**
+     * SQLite caps the variables of one statement: 999 up to Android 11, 32766 since. Every id to
+     * keep used to be one, so past that size each sync ended in an error and pruned nothing. The
+     * size here is over the newer cap, so the test means the same on any device.
+     */
+    @Test
+    fun pruneWorksWhateverTheSizeOfTheLibrary() = runBlocking {
+        val library = 40_000
+        bookmarksDao.insertBookmark(bookmark.copy(id = 7))
+        bookmarksDao.insertBookmark(bookmark.copy(id = library + 1))
+
+        bookmarksDao.deleteBookmarksNotIn((1..library).toList())
+
+        assertNotNull(bookmarksDao.getBookmarkById(7))
+        assertNull(bookmarksDao.getBookmarkById(library + 1))
+    }
+
+    /** The rows to delete can be over the cap too: a library emptied on the server. */
+    @Test
+    fun pruneDeletesMoreRowsThanOneStatementCanName() = runBlocking {
+        bookmarksDao.insertAll((1..33_000).map { bookmark.copy(id = it) })
+
+        bookmarksDao.deleteBookmarksNotIn(listOf(1_200))
+
+        assertEquals(listOf(1_200), bookmarksDao.getAllBookmarkIds())
+    }
+
     @Test
     fun testGetAllBookmarkIds() = runBlocking {
         bookmarksDao.insertAll(listOf(bookmark, bookmark.copy(id = 2)))
