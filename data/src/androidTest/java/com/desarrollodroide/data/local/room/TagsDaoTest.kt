@@ -115,6 +115,33 @@ class TagDaoTest {
         assertEquals(1, countWithTag(12))
     }
 
+    /**
+     * The tags inside a bookmark never carry a count: the server only sends one in the tag list.
+     * Stored over the row the list had filled in, they emptied the counter on the chip.
+     */
+    @Test
+    fun aTagAlreadyKnownKeepsItsCount() = runBlocking {
+        tagDao.insertTag(TagEntity(1, "android", 214))
+        database.bookmarksDao().insertPageWithTags(listOf(bookmark(1, Tag(1, "android"))))
+
+        tagDao.addMissingTags(listOf(TagEntity(1, "android", 0)))
+
+        assertEquals(listOf(TagEntity(1, "android", 214)), tagDao.getAllTags().first())
+    }
+
+    /** A tag typed in the editor gets its id when the bookmark uploads, and its chip then. */
+    @Test
+    fun aNewTagIsAddedWithTheBookmarksThatCarryIt() = runBlocking {
+        // What earlier versions left behind for a tag that had no id yet.
+        tagDao.insertTag(TagEntity(-1, "pending", 0))
+        database.bookmarksDao().insertPageWithTags(listOf(bookmark(1, Tag(31, "pending")), bookmark(2, Tag(31, "pending"))))
+
+        tagDao.addMissingTags(listOf(TagEntity(31, "pending", 0)))
+
+        assertEquals(listOf(TagEntity(31, "pending", 2)), tagDao.getAllTags().first())
+        assertEquals(2, countWithTag(31))
+    }
+
     private suspend fun tagNamesOf(bookmarkId: Int) =
         database.bookmarksDao().getBookmarkById(bookmarkId)!!.tags.map { it.name }
 

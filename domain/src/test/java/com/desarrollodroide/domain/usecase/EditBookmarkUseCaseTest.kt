@@ -1,7 +1,6 @@
 package com.desarrollodroide.domain.usecase
 
 import com.desarrollodroide.data.local.room.dao.BookmarksDao
-import com.desarrollodroide.data.local.room.dao.TagDao
 import com.desarrollodroide.data.local.room.entity.BookmarkEntity
 import com.desarrollodroide.data.repository.SyncWorks
 import com.desarrollodroide.model.Bookmark
@@ -27,9 +26,8 @@ import org.mockito.kotlin.whenever
 class EditBookmarkUseCaseTest {
 
     private val bookmarksDao: BookmarksDao = mock()
-    private val tagsDao: TagDao = mock()
     private val syncManager: SyncWorks = mock()
-    private val useCase = EditBookmarkUseCase(bookmarksDao, tagsDao, syncManager)
+    private val useCase = EditBookmarkUseCase(bookmarksDao, syncManager)
 
     private fun stored(vararg tags: String) = BookmarkEntity(
         89, "http://a.com", "A", "", "", 0, "2023-01-01", "2023-01-02", "", true, false, false,

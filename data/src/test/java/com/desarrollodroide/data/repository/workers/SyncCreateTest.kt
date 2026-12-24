@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.desarrollodroide.data.local.preferences.SettingsPreferenceDataSource
 import com.desarrollodroide.data.local.room.dao.BookmarksDao
+import com.desarrollodroide.data.local.room.dao.TagDao
 import com.desarrollodroide.data.mapper.toEntityModel
 import com.desarrollodroide.data.repository.AuthRepository
 import com.desarrollodroide.data.repository.BookmarksRepository
@@ -62,6 +63,7 @@ class SyncCreateTest {
         onBlocking { getToken() } doReturn "token"
     }
     private val bookmarksRepository = mock<BookmarksRepository>()
+    private val tagDao = mock<TagDao>()
     private val syncWorks = mock<SyncWorks>().stub {
         onBlocking { hasDeleteFor(TEMPORARY_ID) } doAnswer { deleteQueued }
     }
@@ -71,6 +73,7 @@ class SyncCreateTest {
         startKoin {
             modules(module {
                 single { bookmarksDao }
+                single { tagDao }
                 single { preferences }
                 single { bookmarksRepository }
                 single { syncWorks }
@@ -132,14 +135,15 @@ class SyncCreateTest {
         verify(syncWorks, never()).scheduleSyncWork(any(), any(), anyOrNull(), any(), any())
     }
 
-    /** The filter reads the cross references, and the temporary id's are of no use any more. */
+    /** The filter reads the cross references, and the chips the list of tags: both have to know. */
     @Test
-    fun `an uploaded bookmark leaves no cross references under its temporary id`() = runTest {
+    fun `an uploaded bookmark can be found by its tags`() = runTest {
         whileUploading { }
 
         createWorker().doWork()
 
         verify(bookmarksDao).deleteBookmarkTagCrossRefs(TEMPORARY_ID)
+        verify(tagDao).addMissingTags(check { assertEquals(listOf(31), it.map { tag -> tag.id }) })
     }
 
     private fun whileUploading(action: () -> Unit) = bookmarksRepository.stub {

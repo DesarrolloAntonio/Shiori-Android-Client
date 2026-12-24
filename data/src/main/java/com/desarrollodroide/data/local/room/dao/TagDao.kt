@@ -22,6 +22,33 @@ interface TagDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAllTags(tags: List<TagEntity>)
 
+    /**
+     * Adds the [tags] of a bookmark that has just uploaded, if they are not in the list yet: a tag
+     * typed in the editor has no id until the server answers.
+     *
+     * The ones already here are left as they are. The tags inside a bookmark carry no count, only
+     * the server's tag list does, and writing them over that emptied the counters.
+     */
+    @Transaction
+    suspend fun addMissingTags(tags: List<TagEntity>) {
+        deletePlaceholderTags()
+        insertNewTags(tags.filter { it.id > 0 }.map { it.copy(nBookmarks = countBookmarksWithTag(it.id)) })
+    }
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertNewTags(tags: List<TagEntity>)
+
+    /** Versions up to 1.54.00 stored a typed tag as -1, and its chip matched nothing. */
+    @Query("DELETE FROM tags WHERE id < 1")
+    suspend fun deletePlaceholderTags()
+
+    @Query("""
+        SELECT COUNT(*) FROM bookmark_tag_cross_ref bt
+        INNER JOIN bookmarks b ON b.id = bt.bookmarkId
+        WHERE bt.tagId = :tagId
+    """)
+    suspend fun countBookmarksWithTag(tagId: Int): Int
+
     @Delete
     suspend fun deleteTag(tag: TagEntity)
 

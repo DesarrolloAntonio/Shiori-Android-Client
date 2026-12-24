@@ -417,6 +417,7 @@ class BookmarksRepositoryImpl(
                 // sync, whose insertPageWithTags rebuilds that table: a whole walk of the server
                 // papering over a stale write two lines away.
                 bookmarksDao.updateBookmarkWithTags(updatedEntity)
+                tagDao.addMissingTags(updatedEntity.tags.map { it.toEntityModel() })
                 return updatedEntity.toDomainModel()
             }
             throw IllegalStateException("Response body is null")

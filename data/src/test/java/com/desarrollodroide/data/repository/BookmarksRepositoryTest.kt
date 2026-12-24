@@ -395,6 +395,22 @@ class BookmarksRepositoryTest {
         verify(bookmarksDao, never()).updateBookmark(any())
     }
 
+    /** The answer is where a tag typed in the editor gets its id, and the filter's chip needs it. */
+    @Test
+    fun `an uploaded edit adds its new tags to the list of tags`() = runTest {
+        val answered = BookmarkDTO(
+            1, "http://a.com", "A", "", "", 1, "2023-01-01", "2023-01-02", "",
+            true, true, true, listOf(TagDTO(id = 31, name = "typed", nBookmarks = null)), true, true
+        )
+        stubServerCopy(answered)
+        `when`(apiService.editBookmark(anyString(), anyString(), anyString()))
+            .thenReturn(Response.success(SingleBookmarkResponseDTO(ok = true, message = answered)))
+
+        bookmarksRepository.editBookmark(xSession = "session", serverUrl = "http://test.com", bookmark = answered.toDomainModel())
+
+        verify(tagDao).addMissingTags(check { assertEquals(listOf(31), it.map { tag -> tag.id }) })
+    }
+
     /**
      * Shiori's legacy PUT /api/bookmarks adds tags but never removes one: on 1.8.0 it answers 200
      * with the removed tag still attached, with or without `deleted: true`. The edit looked saved,

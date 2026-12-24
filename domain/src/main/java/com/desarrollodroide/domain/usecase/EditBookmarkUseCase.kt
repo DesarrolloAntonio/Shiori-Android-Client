@@ -6,7 +6,6 @@ import androidx.annotation.RequiresApi
 import com.desarrollodroide.model.Bookmark
 import com.desarrollodroide.model.EditedField
 import com.desarrollodroide.data.local.room.dao.BookmarksDao
-import com.desarrollodroide.data.local.room.dao.TagDao
 import com.desarrollodroide.data.mapper.toEntityModel
 import com.desarrollodroide.data.repository.SyncWorks
 import com.desarrollodroide.model.SyncOperationType
@@ -15,7 +14,6 @@ import java.time.format.DateTimeFormatter
 
 class EditBookmarkUseCase(
     private val bookmarksDao: BookmarksDao,
-    private val tagsDao: TagDao,
     private val syncManager: SyncWorks
 ) {
     @RequiresApi(Build.VERSION_CODES.O)
@@ -38,9 +36,6 @@ class EditBookmarkUseCase(
         // row while the screen is open, and comparing with the row then would claim the other
         // client's title as the user's. A waiting edit's fields are kept, since this job replaces it.
         val allEditedFields = syncManager.pendingEditedFields(bookmark.id) + editedFields
-        updatedBookmark.tags.forEach { tag ->
-            tagsDao.insertTag(tag.toEntityModel())
-        }
         bookmarksDao.updateBookmarkWithTags(updatedBookmark.toEntityModel())
         syncManager.scheduleSyncWork(
             SyncOperationType.UPDATE,

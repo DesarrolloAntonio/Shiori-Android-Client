@@ -12,6 +12,7 @@ import com.desarrollodroide.data.extensions.isTimestampId
 import com.desarrollodroide.data.extensions.toBean
 import com.desarrollodroide.data.local.preferences.SettingsPreferenceDataSource
 import com.desarrollodroide.data.local.room.dao.BookmarksDao
+import com.desarrollodroide.data.local.room.dao.TagDao
 import com.desarrollodroide.data.mapper.toDomainModel
 import com.desarrollodroide.data.mapper.toEntityModel
 import com.desarrollodroide.data.mapper.toProtoEntity
@@ -44,6 +45,7 @@ class SyncWorker(
 
     private val bookmarksRepository: BookmarksRepository by inject()
     private val bookmarksDao: BookmarksDao by inject()
+    private val tagDao: TagDao by inject()
     private val settingsPreferenceDataSource: SettingsPreferenceDataSource by inject()
     private val authRepository: AuthRepository by inject()
     private val syncWorks: SyncWorks by inject()
@@ -189,9 +191,12 @@ class SyncWorker(
                         syncWorks.scheduleSyncWork(SyncOperationType.DELETE, updatedBookmark)
                     // A logout emptied the table. The bookmark is not the next account's.
                     !rowWasThere && settingsPreferenceDataSource.getSession().isEmpty() -> Unit
-                    else -> bookmarksDao.insertPageWithTags(listOf(updatedBookmark.toEntityModel(
-                        modified = serverTimestampNow()
-                    )))
+                    else -> {
+                        bookmarksDao.insertPageWithTags(listOf(updatedBookmark.toEntityModel(
+                            modified = serverTimestampNow()
+                        )))
+                        tagDao.addMissingTags(updatedBookmark.tags.map { it.toEntityModel() })
+                    }
                 }
                 val outputData = workDataOf(
                     "syncResult" to "SUCCESS",
