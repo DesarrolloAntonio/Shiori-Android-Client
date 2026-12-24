@@ -208,20 +208,10 @@ fun FeedScreen(
         )
         feedViewModel.showSyncDialog.value = false
     }
-    if (!downloadUiState.value.error.isNullOrEmpty()) {
-        ConfirmDialog(
-            icon = Icons.Default.Error,
-            tone = DialogTone.Danger,
-            title = "Download failed",
-            content = downloadUiState.value.error?:"Unknown error",
-            openDialog = remember { mutableStateOf(true) },
-            onConfirm = { },
-            properties = DialogProperties(
-                dismissOnClickOutside = true,
-                dismissOnBackPress = true
-            ),
-        )
-    }
+    DownloadErrorDialog(
+        error = downloadUiState.value.error,
+        onClose = feedViewModel::clearDownloadError,
+    )
 
     if (downloadUiState.value.data != null && feedViewModel.showEpubOptionsDialog.value) {
         MediaScannerConnection.scanFile(

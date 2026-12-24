@@ -648,6 +648,11 @@ class FeedViewModel(
         }
     }
 
+    /** Left set, the dialog came back on every rotation and every return to the list. */
+    fun clearDownloadError() {
+        _downloadUiState.value = _downloadUiState.value.copy(error = null)
+    }
+
     fun getServerUrl(): String = _serverUrl.value
 
     fun addSelectedTag(tag: Tag) {

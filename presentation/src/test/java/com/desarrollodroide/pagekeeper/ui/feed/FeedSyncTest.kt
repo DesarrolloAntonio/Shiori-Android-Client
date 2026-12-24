@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -102,6 +103,7 @@ class FeedSyncTest {
         }
 
     private val bookmarksRepository: BookmarksRepository = mock()
+    private val downloadFileUseCase: DownloadFileUseCase = mock()
 
     @BeforeEach
     fun setUp() {
@@ -121,7 +123,7 @@ class FeedSyncTest {
         getLocalPagingBookmarksUseCase = getLocalPagingBookmarksUseCase,
         deleteBookmarkUseCase = mock<DeleteBookmarkUseCase>(),
         updateBookmarkCacheUseCase = mock<UpdateBookmarkCacheUseCase>(),
-        downloadFileUseCase = mock<DownloadFileUseCase>(),
+        downloadFileUseCase = downloadFileUseCase,
         getAllRemoteBookmarksUseCase = getAllRemoteBookmarksUseCase,
         deleteLocalBookmarkUseCase = mock<DeleteLocalBookmarkUseCase>(),
         syncManager = mock<SyncWorks>(),
@@ -309,5 +311,18 @@ class FeedSyncTest {
         testScheduler.advanceUntilIdle()
 
         verify(bookmarksRepository).refreshBookmark(eq("renewed"), any(), any())
+    }
+
+    /** Closing the dialog left the error set, so it came back on every rotation. */
+    @Test
+    fun `a failed download is forgotten once its message is closed`() = runTest(dispatcher) {
+        downloadFileUseCase.stub { onBlocking { execute(any(), any(), any()) } doAnswer { error("no ebook") } }
+        val vm = viewModel()
+        vm.downloadFile(Bookmark.mock())
+        assertEquals("no ebook", vm.downloadUiState.first { it.error != null }.error)
+
+        vm.clearDownloadError()
+
+        assertEquals(null, vm.downloadUiState.value.error)
     }
 }

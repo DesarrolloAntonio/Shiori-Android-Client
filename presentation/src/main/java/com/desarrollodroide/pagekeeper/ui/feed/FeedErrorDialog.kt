@@ -49,3 +49,21 @@ internal fun FeedErrorDialog(
         ),
     )
 }
+
+/** An ebook that could not be downloaded. Closing it any way forgets the error: see [onClose]. */
+@Composable
+internal fun DownloadErrorDialog(
+    error: String?,
+    onClose: () -> Unit,
+) {
+    if (error.isNullOrEmpty()) return
+    ConfirmDialog(
+        icon = Icons.Default.Error,
+        tone = DialogTone.Danger,
+        title = "Download failed",
+        content = error,
+        openDialog = remember { mutableStateOf(true) },
+        onConfirm = onClose,
+        onDismissRequest = onClose,
+    )
+}
