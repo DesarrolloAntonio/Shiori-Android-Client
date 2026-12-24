@@ -780,4 +780,18 @@ class BookmarksRepositoryTest {
         verify(tagDao).deleteAllTags()
         verify(bookmarkHtmlDao).deleteAll()
     }
+
+    /** The body alone does not say which error it was, and the screen has to. */
+    @Test
+    fun `tags the server refuses keep the status`() = runTest {
+        `when`(apiService.addTagsToBookmarks(anyString(), anyString(), anyString()))
+            .thenReturn(Response.error(500, "the body".toResponseBody("text/plain".toMediaTypeOrNull())))
+
+        val refused = runCatching {
+            bookmarksRepository.addTagsToBookmarks(token = "t", serverUrl = "http://test.com", bookmarkIds = listOf(89), tagIds = listOf(9))
+        }.exceptionOrNull() as RequestRefusedException
+
+        assertEquals(500, refused.statusCode)
+        assertEquals("the body", refused.message)
+    }
 }

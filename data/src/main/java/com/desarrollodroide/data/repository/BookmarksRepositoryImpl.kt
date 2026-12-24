@@ -481,7 +481,7 @@ class BookmarksRepositoryImpl(
             ).toJson(),
         )
         if (!response.isSuccessful) {
-            throw IllegalStateException("${response.errorBody()?.string()}")
+            throw RequestRefusedException(response.code(), "${response.errorBody()?.string()}")
         }
         val updated = response.body()?.message.orEmpty()
         if (updated.isNotEmpty()) {

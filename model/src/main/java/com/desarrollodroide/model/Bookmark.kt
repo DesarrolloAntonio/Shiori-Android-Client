@@ -50,7 +50,7 @@ data class Bookmark (
      * producing values like 1,700,000,000+. Real server IDs are sequential (1, 2, 3...),
      * so any ID over 1 million is clearly a temporary local ID.
      */
-    private val isTemporaryId: Boolean
+    val isTemporaryId: Boolean
         get() = id > 1_000_000
 
     constructor(

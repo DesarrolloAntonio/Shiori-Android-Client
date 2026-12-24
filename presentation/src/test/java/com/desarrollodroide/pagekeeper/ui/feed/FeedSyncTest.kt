@@ -6,6 +6,7 @@ import com.desarrollodroide.data.local.room.dao.BookmarksDao
 import com.desarrollodroide.data.helpers.SESSION_HAS_BEEN_EXPIRED
 import com.desarrollodroide.data.repository.BookmarkRefresh
 import com.desarrollodroide.data.repository.BookmarksRepository
+import com.desarrollodroide.data.repository.RequestRefusedException
 import com.desarrollodroide.data.repository.SyncStatus
 import com.desarrollodroide.data.repository.SyncWorks
 import com.desarrollodroide.data.repository.TagsRepository
@@ -44,6 +45,7 @@ import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 
@@ -430,5 +432,129 @@ class FeedSyncTest {
             .first { (feedError, download) -> !download.isLoading && (feedError != null || download.error != null) }
         assertEquals(SESSION_HAS_BEEN_EXPIRED, error.first)
         assertEquals(null, error.second.error)
+    }
+
+    private fun bookmark(id: Int, tags: List<Tag> = emptyList()) = Bookmark.mock().copy(id = id, tags = tags)
+
+    /** Adds the tag "known", id 7, to [bookmarks]. [answer] is what the server does with each id. */
+    private fun kotlinx.coroutines.test.TestScope.addTagTo(
+        vararg bookmarks: Bookmark,
+        answer: (Int) -> Unit = {},
+    ): FeedViewModel {
+        getTagsUseCase.stub { on { getLocalTags() } doReturn flowOf(listOf(Tag(id = 7, name = "known"))) }
+        bookmarksRepository.stub {
+            onBlocking { addTagsToBookmarks(any(), any(), any(), any()) } doAnswer {
+                answer(it.getArgument<List<Int>>(2).single())
+                emptyList()
+            }
+        }
+        val vm = viewModel()
+        testScheduler.advanceUntilIdle()
+        bookmarks.forEach(vm::toggleSelection)
+        vm.addTagsToSelected(listOf("known"))
+        testScheduler.advanceUntilIdle()
+        return vm
+    }
+
+    private val refusal = RequestRefusedException(500, """{"ok":false,"message":{"error":"Failed to update bookmarks"}}""")
+
+    /**
+     * It stopped at the first bookmark the server refused and showed the raw answer: the ones after
+     * it never got the tag, and nothing told which had.
+     */
+    @Test
+    fun `a bookmark that cannot be tagged does not stop the rest`() = runTest(dispatcher) {
+        val vm = addTagTo(bookmark(1), bookmark(2), bookmark(3)) { id -> if (id == 2) throw refusal }
+
+        verify(bookmarksRepository).addTagsToBookmarks(any(), any(), eq(listOf(3)), eq(listOf(7)))
+        assertEquals(
+            "Tags added to 2 of 3 bookmarks. Failed to update bookmarks. The ones left are still selected.",
+            vm.bookmarksUiState.value.error,
+        )
+        assertEquals(listOf(2), vm.selectedBookmarks.value.map { it.id })
+    }
+
+    /** The server does not know its temporary id, and refused it. */
+    @Test
+    fun `a bookmark still waiting to upload is left out and said`() = runTest(dispatcher) {
+        val vm = addTagTo(bookmark(1), bookmark(1_789_385_079))
+
+        verify(bookmarksRepository, never()).addTagsToBookmarks(any(), any(), eq(listOf(1_789_385_079)), any())
+        assertEquals(
+            "Tags added to 1 of 2 bookmarks. 1 has not been uploaded yet, try it again later.",
+            vm.bookmarksUiState.value.error,
+        )
+        // Its id changes when it uploads: left selected, it would match no card.
+        assertEquals(emptyList<Bookmark>(), vm.selectedBookmarks.value)
+    }
+
+    /** A tag typed offline has no id of the server's, and one unknown id has the whole set refused. */
+    @Test
+    fun `a tag that has not been uploaded is not sent`() = runTest(dispatcher) {
+        addTagTo(bookmark(1, tags = listOf(Tag(id = 4, name = "a"), Tag(id = -1, name = "typed"))))
+
+        verify(bookmarksRepository).addTagsToBookmarks(any(), any(), any(), eq(listOf(4, 7)))
+    }
+
+    /** Every one of them would wait for the same timeout. */
+    @Test
+    fun `an unreachable server is asked only once`() = runTest(dispatcher) {
+        val asked = mutableListOf<Int>()
+        val vm = addTagTo(bookmark(1), bookmark(2)) { id -> asked += id; throw java.io.IOException("refused") }
+
+        assertEquals(listOf(1), asked)
+        assertEquals(listOf(1, 2), vm.selectedBookmarks.value.map { it.id })
+        assertEquals(
+            "Tags added to 0 of 2 bookmarks. Can't reach the server. Check the address and your connection. " +
+                "The ones left are still selected.",
+            vm.bookmarksUiState.value.error,
+        )
+    }
+
+    @Test
+    fun `adding tags with an expired session offers the login`() = runTest(dispatcher) {
+        val vm = addTagTo(bookmark(1)) { throw RequestRefusedException(401, SESSION_HAS_BEEN_EXPIRED) }
+
+        assertEquals(SESSION_HAS_BEEN_EXPIRED, vm.bookmarksUiState.value.error)
+    }
+
+    /** The pair: when all of them take the tag, nothing is said and the selection ends. */
+    @Test
+    fun `tags added to every bookmark say nothing`() = runTest(dispatcher) {
+        val vm = addTagTo(bookmark(1), bookmark(2))
+
+        assertEquals(null, vm.bookmarksUiState.value.error)
+        assertEquals(emptyList<Bookmark>(), vm.selectedBookmarks.value)
+    }
+
+    /** Without the tag there is nothing to add, and the reason was not given. */
+    @Test
+    fun `a tag that cannot be created says why`() = runTest(dispatcher) {
+        tagsRepository.stub {
+            on { createTag(any(), any(), any()) } doReturn
+                flowOf(NetworkResult.Error(NetworkResult.ErrorType.HttpError(statusCode = 502, message = "<html>")))
+        }
+        val vm = viewModel()
+        vm.toggleSelection(bookmark(1))
+
+        vm.addTagsToSelected(listOf("new"))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(
+            "Could not create the tag \"new\". The server answered HTTP 502. No bookmark was changed.",
+            vm.bookmarksUiState.value.error,
+        )
+        assertEquals(listOf(1), vm.selectedBookmarks.value.map { it.id })
+    }
+
+    /** What is left selected belongs to the account that is leaving. */
+    @Test
+    fun `logging out ends the selection`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.toggleSelection(bookmark(1))
+
+        vm.resetData()
+
+        assertEquals(emptyList<Bookmark>(), vm.selectedBookmarks.value)
     }
 }

@@ -24,12 +24,14 @@ import com.desarrollodroide.domain.usecase.UpdateBookmarkCacheUseCase
 import com.desarrollodroide.model.Bookmark
 import com.desarrollodroide.model.Tag
 import com.desarrollodroide.model.UpdateCachePayload
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.io.File
+import java.io.IOException
 import androidx.paging.cachedIn
 import androidx.paging.PagingData
 import com.desarrollodroide.data.helpers.SESSION_HAS_BEEN_EXPIRED
@@ -37,6 +39,7 @@ import com.desarrollodroide.data.local.room.dao.BookmarksDao
 import com.desarrollodroide.data.mapper.toDomainModel
 import com.desarrollodroide.data.repository.BookmarkRefresh
 import com.desarrollodroide.data.repository.BookmarksRepository
+import com.desarrollodroide.data.repository.RequestRefusedException
 import com.desarrollodroide.data.repository.SyncWorks
 import com.desarrollodroide.data.repository.TagsRepository
 import com.desarrollodroide.data.repository.SyncStatus
@@ -44,10 +47,12 @@ import com.desarrollodroide.domain.usecase.DeleteLocalBookmarkUseCase
 import com.desarrollodroide.domain.usecase.GetTagsUseCase
 import com.desarrollodroide.domain.usecase.GetAllRemoteBookmarksUseCase
 import com.desarrollodroide.pagekeeper.ui.components.success
+import com.desarrollodroide.pagekeeper.ui.login.messageForUser
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -497,6 +502,7 @@ class FeedViewModel(
         // The same with "Hidden tag" chosen: an account that hides none has nothing to show there.
         showOnlyHiddenTag.value = false
         selectedOptionIndex.value = 0
+        clearSelection()
         viewModelScope.launch {
             settingsPreferenceDataSource.saveUser(
                 password = "",
@@ -542,48 +548,111 @@ class FeedViewModel(
      * adding to them, so each bookmark is sent the union of what it already has and what was asked
      * for. Sending only the new ids is how this was first written, and it stripped three tags off a
      * bookmark on the live server before it was caught.
+     *
+     * One bookmark that fails does not stop the rest. Those left without the tags stay selected,
+     * so the user can see which they are and try again.
      */
     fun addTagsToSelected(tagNames: List<String>) {
         val selected = _selectedBookmarks.value
         if (selected.isEmpty() || tagNames.isEmpty()) return
         clearSelection()
         viewModelScope.launch {
-            runCatching {
-                val known = _tagsState.value.data.orEmpty().associateBy { it.name.lowercase() }
-                val newTagIds = tagNames.mapNotNull { name -> known[name]?.id ?: createTag(name) }
-                if (newTagIds.isEmpty()) error("None of those tags could be created")
+            // The server does not know a temporary id. These do not stay selected either: the upload
+            // gives the card another id, and what was left selected would match nothing on screen.
+            val (waiting, uploaded) = selected.partition { it.isTemporaryId }
 
-                selected.forEach { bookmark ->
-                    bookmarksRepository.addTagsToBookmarks(
-                        token = settingsPreferenceDataSource.getToken(),
-                        serverUrl = _serverUrl.value,
-                        bookmarkIds = listOf(bookmark.id),
-                        tagIds = (bookmark.tags.map { it.id } + newTagIds).distinct(),
-                    )
+            val known = _tagsState.value.data.orEmpty().filter { it.id > 0 }.associateBy { it.name.lowercase() }
+            val newTagIds = if (uploaded.isEmpty()) emptyList() else tagNames.map { name ->
+                known[name]?.id ?: createTag(name).let { result ->
+                    result.data?.id ?: run {
+                        reportUntagged(uploaded, result.error) { reason ->
+                            "Could not create the tag \"$name\". $reason No bookmark was changed."
+                        }
+                        return@launch
+                    }
                 }
-                // The tag list still has to come back from the server, because tags typed here
-                // may not have existed before. The bookmarks themselves do not: the bulk endpoint
-                // returns each updated bookmark and those are written to Room as they arrive, so
-                // a full sync would only re-fetch what was just stored.
-                getRemoteTags()
-            }.onFailure {
-                Log.e(TAG, "Could not add tags to the selection", it)
-                _bookmarksUiState.error(errorMessage = it.message ?: "Could not add tags")
+            }
+
+            val failed = mutableListOf<Bookmark>()
+            var error: Result.ErrorType? = null
+            for ((index, bookmark) in uploaded.withIndex()) {
+                val failure = addTags(bookmark, newTagIds) ?: continue
+                failed += bookmark
+                error = error ?: failure
+                if (failure is Result.ErrorType.IOError || failure is Result.ErrorType.SessionExpired) {
+                    // The rest would get the same answer, after the same wait.
+                    error = failure
+                    failed += uploaded.drop(index + 1)
+                    break
+                }
+            }
+
+            val added = uploaded.size - failed.size
+            // The tag list still has to come back from the server, because tags typed here
+            // may not have existed before. The bookmarks themselves do not: the repository
+            // writes each one to Room as it is tagged.
+            if (added > 0) getRemoteTags()
+            if (added == selected.size) return@launch
+            reportUntagged(failed, error) { reason ->
+                listOf(
+                    "Tags added to $added of ${selected.size} bookmarks.",
+                    when (waiting.size) {
+                        0 -> ""
+                        1 -> "1 has not been uploaded yet, try it again later."
+                        else -> "${waiting.size} have not been uploaded yet, try them again later."
+                    },
+                    if (failed.isEmpty()) "" else "$reason The ones left are still selected.",
+                ).filter { it.isNotEmpty() }.joinToString(" ")
             }
         }
     }
 
-    private suspend fun createTag(name: String): Int? {
-        var created: Int? = null
+    /** What went wrong, or null once the server has the tags. */
+    private suspend fun addTags(bookmark: Bookmark, newTagIds: List<Int>): Result.ErrorType? = try {
+        bookmarksRepository.addTagsToBookmarks(
+            token = settingsPreferenceDataSource.getToken(),
+            serverUrl = _serverUrl.value,
+            bookmarkIds = listOf(bookmark.id),
+            // A tag typed offline has no id of the server's yet, and one it does not know has the
+            // whole set refused. The edit that is waiting to upload takes that tag.
+            tagIds = (bookmark.tags.map { it.id }.filter { it > 0 } + newTagIds).distinct(),
+        )
+        null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Could not add tags to bookmark ${bookmark.id}", e)
+        when {
+            e.message == SESSION_HAS_BEEN_EXPIRED -> Result.ErrorType.SessionExpired(e, e.message)
+            e is RequestRefusedException -> Result.ErrorType.HttpError(e, e.statusCode, e.message)
+            e is IOException -> Result.ErrorType.IOError(e)
+            else -> Result.ErrorType.Unknown(e)
+        }
+    }
+
+    /** Leaves [bookmarks] selected again and says why, or offers the login if that is what it takes. */
+    private fun reportUntagged(
+        bookmarks: List<Bookmark>,
+        error: Result.ErrorType?,
+        message: (reason: String) -> String,
+    ) {
+        // Something selected meanwhile is what the user is doing now.
+        _selectedBookmarks.update { current -> current.ifEmpty { bookmarks } }
+        _bookmarksUiState.error(
+            errorMessage = if (error is Result.ErrorType.SessionExpired) {
+                SESSION_HAS_BEEN_EXPIRED
+            } else {
+                message(error.messageForUser().trimEnd('.') + ".")
+            }
+        )
+    }
+
+    private suspend fun createTag(name: String): Result<Tag?> =
         tagsRepository.createTag(
             token = settingsPreferenceDataSource.getToken(),
             serverUrl = _serverUrl.value,
             name = name,
-        ).collect { result ->
-            if (result is Result.Success) created = result.data?.id
-        }
-        return created
-    }
+        ).last()
 
     /**
      * Deletes everything selected, one call each.

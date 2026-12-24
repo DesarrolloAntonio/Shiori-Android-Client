@@ -127,3 +127,6 @@ sealed interface BookmarkRefresh {
   /** The server, or a proxy in front of it, answered with an error. */
   data class Refused(val statusCode: Int) : BookmarkRefresh
 }
+
+/** The server answered a request with an error. The message is the answer's body, as it came. */
+class RequestRefusedException(val statusCode: Int, body: String) : IllegalStateException(body)
