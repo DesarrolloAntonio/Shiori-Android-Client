@@ -38,7 +38,8 @@ fun RememberSessionSection(
     ) {
         Checkbox(checked = checked.value, onCheckedChange = null)
         Text(
-            text = "Keep me signed in",
+            // Not "keep me signed in": that happens either way, until the user logs out.
+            text = "Fill in my details after logging out",
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier,
         )
