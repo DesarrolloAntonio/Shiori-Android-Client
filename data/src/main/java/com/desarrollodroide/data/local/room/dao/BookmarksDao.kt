@@ -33,14 +33,6 @@ interface BookmarksDao {
   fun getAll(): Flow<List<BookmarkEntity>>
 
   /**
-   * Inserts a single bookmark into the database and returns the new rowId.
-   * @param bookmark The BookmarkEntity to insert.
-   * @return The new rowId for the inserted item.
-   */
-  @Insert(onConflict = OnConflictStrategy.REPLACE)
-  suspend fun insertBookmark(bookmark: BookmarkEntity): Long
-
-  /**
    * Inserts a list of bookmarks into the database, replacing any existing entries with the same IDs.
    * @param bookmarks The list of BookmarkEntity objects to insert.
    */
@@ -254,6 +246,9 @@ interface BookmarksDao {
    *
    * The counterpart to [insertAllWithTags] for paging: it keeps what is already cached instead of
    * clearing it, which is what a second or later page needs.
+   *
+   * Also how a single bookmark is stored. The row alone is not enough: the tag filter reads the
+   * cross references, so a bookmark without them is missing under its own tags.
    */
   @Transaction
   suspend fun insertPageWithTags(bookmarks: List<BookmarkEntity>) {

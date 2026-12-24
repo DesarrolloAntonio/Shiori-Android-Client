@@ -288,8 +288,8 @@ class BookmarksDaoTest {
     @Test
     fun pruneKeepsBookmarksNotYetCreatedOnTheServer() = runBlocking {
         val pendingCreate = bookmark.copy(id = 1_789_385_079, url = "https://example.com/?qa=pending")
-        bookmarksDao.insertBookmark(pendingCreate)
-        bookmarksDao.insertBookmark(bookmark.copy(id = 2))
+        bookmarksDao.insertAll(listOf(pendingCreate))
+        bookmarksDao.insertAll(listOf(bookmark.copy(id = 2)))
 
         bookmarksDao.deleteBookmarksNotIn(listOf(2))
 
@@ -299,8 +299,8 @@ class BookmarksDaoTest {
     /** The pair (R7): a server bookmark the sync did not see is still pruned. */
     @Test
     fun pruneStillDeletesServerBookmarksTheSyncDidNotSee() = runBlocking {
-        bookmarksDao.insertBookmark(bookmark.copy(id = 1))
-        bookmarksDao.insertBookmark(bookmark.copy(id = 2))
+        bookmarksDao.insertAll(listOf(bookmark.copy(id = 1)))
+        bookmarksDao.insertAll(listOf(bookmark.copy(id = 2)))
 
         bookmarksDao.deleteBookmarksNotIn(listOf(2))
 
@@ -316,8 +316,8 @@ class BookmarksDaoTest {
     @Test
     fun pruneWorksWhateverTheSizeOfTheLibrary() = runBlocking {
         val library = 40_000
-        bookmarksDao.insertBookmark(bookmark.copy(id = 7))
-        bookmarksDao.insertBookmark(bookmark.copy(id = library + 1))
+        bookmarksDao.insertAll(listOf(bookmark.copy(id = 7)))
+        bookmarksDao.insertAll(listOf(bookmark.copy(id = library + 1)))
 
         bookmarksDao.deleteBookmarksNotIn((1..library).toList())
 

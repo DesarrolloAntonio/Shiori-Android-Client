@@ -52,14 +52,13 @@ class AddBookmarkUseCaseTest {
 
         useCase(newBookmark())
 
-        val stored = argumentCaptor<BookmarkEntity>()
-        verify(dao).insertBookmark(stored.capture())
+        val stored = storedBookmark()
 
         val scheduled = argumentCaptor<Bookmark>()
         verify(syncManager).scheduleSyncWork(eq(SyncOperationType.CREATE), scheduled.capture(), anyOrNull(), any(), any())
 
         assertEquals(
-            stored.firstValue.id,
+            stored.id,
             scheduled.firstValue.id,
             "the sync job must be keyed on the id the row was actually stored under",
         )
@@ -79,18 +78,27 @@ class AddBookmarkUseCaseTest {
 
         useCase(newBookmark())
 
-        val stored = argumentCaptor<BookmarkEntity>()
-        verify(dao).insertBookmark(stored.capture())
+        val stored = storedBookmark()
 
         assertNotEquals(
             taken,
-            stored.firstValue.id,
+            stored.id,
             "must not reuse an id that is already in the table",
         )
         assertTrue(
-            stored.firstValue.id > 1_000_000,
+            stored.id > 1_000_000,
             "the replacement must still read as a temporary id",
         )
+    }
+
+    /**
+     * Written with its tag cross references, which the tag filter reads. With the row alone the
+     * card showed the tag, and choosing that tag hid the card until the next full sync.
+     */
+    private suspend fun storedBookmark(): BookmarkEntity {
+        val stored = argumentCaptor<List<BookmarkEntity>>()
+        verify(dao).insertPageWithTags(stored.capture())
+        return stored.firstValue.single()
     }
 
     private companion object {

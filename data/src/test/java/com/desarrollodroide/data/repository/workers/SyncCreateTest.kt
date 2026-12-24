@@ -12,6 +12,7 @@ import com.desarrollodroide.data.repository.BookmarksRepository
 import com.desarrollodroide.data.repository.SyncWorks
 import com.desarrollodroide.model.Bookmark
 import com.desarrollodroide.model.SyncOperationType
+import com.desarrollodroide.model.Tag
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -49,7 +50,7 @@ class SyncCreateTest {
         url = "https://example.com", title = "Example", tags = emptyList(), public = 0,
         createArchive = false, createEbook = false,
     ).copy(id = TEMPORARY_ID)
-    private val created = pending.copy(id = 88)
+    private val created = pending.copy(id = 88, tags = listOf(Tag(id = 31, name = "typed")))
 
     private val bookmarksDao = mock<BookmarksDao>().stub {
         onBlocking { getBookmarkById(TEMPORARY_ID) } doAnswer { if (rowExists) pending.toEntityModel() else null }
@@ -87,7 +88,7 @@ class SyncCreateTest {
 
         assertEquals(ListenableWorker.Result.success(), createWorker().doWork())
 
-        verify(bookmarksDao, never()).insertBookmark(any())
+        verify(bookmarksDao, never()).insertPageWithTags(any())
         verify(syncWorks).scheduleSyncWork(
             eq(SyncOperationType.DELETE), check { assertEquals(88, it.id) }, eq(null), any(), any(),
         )
@@ -105,7 +106,7 @@ class SyncCreateTest {
         createWorker().doWork()
 
         verify(syncWorks, never()).scheduleSyncWork(any(), any(), anyOrNull(), any(), any())
-        verify(bookmarksDao).insertBookmark(check { assertEquals(88, it.id) })
+        verify(bookmarksDao).insertPageWithTags(check { assertEquals(listOf(88), it.map { row -> row.id }) })
     }
 
     /** Logging out empties the table too, but nobody asked for the bookmark to be deleted. */
@@ -115,7 +116,7 @@ class SyncCreateTest {
 
         createWorker().doWork()
 
-        verify(bookmarksDao, never()).insertBookmark(any())
+        verify(bookmarksDao, never()).insertPageWithTags(any())
         verify(syncWorks, never()).scheduleSyncWork(any(), any(), anyOrNull(), any(), any())
     }
 
@@ -127,8 +128,18 @@ class SyncCreateTest {
         createWorker().doWork()
 
         verify(bookmarksDao).deleteBookmarkById(TEMPORARY_ID)
-        verify(bookmarksDao).insertBookmark(check { assertEquals(88, it.id) })
+        verify(bookmarksDao).insertPageWithTags(check { assertEquals(listOf(88), it.map { row -> row.id }) })
         verify(syncWorks, never()).scheduleSyncWork(any(), any(), anyOrNull(), any(), any())
+    }
+
+    /** The filter reads the cross references, and the temporary id's are of no use any more. */
+    @Test
+    fun `an uploaded bookmark leaves no cross references under its temporary id`() = runTest {
+        whileUploading { }
+
+        createWorker().doWork()
+
+        verify(bookmarksDao).deleteBookmarkTagCrossRefs(TEMPORARY_ID)
     }
 
     private fun whileUploading(action: () -> Unit) = bookmarksRepository.stub {

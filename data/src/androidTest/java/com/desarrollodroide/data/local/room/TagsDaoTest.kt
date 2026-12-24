@@ -95,7 +95,7 @@ class TagDaoTest {
     /** A bookmark not uploaded yet has no cross references, and carries the tag all the same. */
     @Test
     fun renamingATagReachesABookmarkNotUploadedYet() = runBlocking {
-        database.bookmarksDao().insertBookmark(bookmark(1_789_385_079, Tag(1, "android")))
+        database.bookmarksDao().insertAll(listOf(bookmark(1_789_385_079, Tag(1, "android"))))
 
         tagDao.renameTag(1, "android-dev")
 

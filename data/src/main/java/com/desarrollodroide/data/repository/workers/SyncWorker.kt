@@ -183,14 +183,15 @@ class SyncWorker(
                 // one just created that has to go. The delete is what is asked for, not the
                 // missing row: Check removes it too, when it stores the server's copy.
                 val rowWasThere = bookmarksDao.deleteBookmarkById(bookmarkId) > 0
+                bookmarksDao.deleteBookmarkTagCrossRefs(bookmarkId)
                 when {
                     !rowWasThere && syncWorks.hasDeleteFor(bookmarkId) ->
                         syncWorks.scheduleSyncWork(SyncOperationType.DELETE, updatedBookmark)
                     // A logout emptied the table. The bookmark is not the next account's.
                     !rowWasThere && settingsPreferenceDataSource.getSession().isEmpty() -> Unit
-                    else -> bookmarksDao.insertBookmark(updatedBookmark.toEntityModel(
+                    else -> bookmarksDao.insertPageWithTags(listOf(updatedBookmark.toEntityModel(
                         modified = serverTimestampNow()
-                    ))
+                    )))
                 }
                 val outputData = workDataOf(
                     "syncResult" to "SUCCESS",

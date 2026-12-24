@@ -26,7 +26,7 @@ class AddBookmarkUseCase(
         // create queued as sync_bookmark_CREATE_<same value> and ExistingWorkPolicy.REPLACE
         // cancelled the previous bookmark's pending sync.
         val bookmarkWithTempId = bookmark.copy(id = reserveTemporaryId())
-        bookmarksDao.insertBookmark(bookmarkWithTempId.toEntityModel())
+        bookmarksDao.insertPageWithTags(listOf(bookmarkWithTempId.toEntityModel()))
         syncManager.scheduleSyncWork(SyncOperationType.CREATE, bookmarkWithTempId)
     }
 
