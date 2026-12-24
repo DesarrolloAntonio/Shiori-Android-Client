@@ -1,6 +1,7 @@
 package com.desarrollodroide.pagekeeper.ui.login
 
 import android.util.Log
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -226,6 +227,7 @@ class LoginViewModel(
  * An HTTP error carries the response body as its message. Shown as it came, that was
  * `{"ok":false,"message":"…"}` from Shiori, or a reverse proxy's whole HTML page. Shiori's own
  * message is used when the body is Shiori's JSON; any other body is never shown, only its status.
+ * That JSON is `{"message":"…"}` up to 1.7.4 and `{"message":{"error":"…"}}` since 1.8.0.
  */
 internal fun Result.ErrorType?.messageForUser(
     unreachable: String = "Can't reach the server. Check the address and your connection.",
@@ -234,13 +236,18 @@ internal fun Result.ErrorType?.messageForUser(
     if (this is Result.ErrorType.IOError) return unreachable
     if (this is Result.ErrorType.HttpError) {
         val shioriMessage = runCatching {
-            JsonParser.parseString(message.orEmpty()).asJsonObject.get("message")
-                ?.takeIf { it.isJsonPrimitive }?.asString
+            JsonParser.parseString(message.orEmpty()).asJsonObject.shioriMessage()
         }.getOrNull()
         if (!shioriMessage.isNullOrBlank()) return shioriMessage
         statusCode?.let { return "The server answered HTTP $it" }
     }
     return this?.throwable?.message ?: this?.message ?: "Unknown error"
+}
+
+/** The text under `message` or `error`, whichever there is, or one inside the other. */
+private fun JsonObject.shioriMessage(): String? {
+    val value = get("message") ?: get("error") ?: return null
+    return if (value.isJsonObject) value.asJsonObject.shioriMessage() else value.takeIf { it.isJsonPrimitive }?.asString
 }
 
 private const val KEY_SERVER_URL = "login_server_url"

@@ -162,6 +162,33 @@ class LoginViewModelLivenessTest {
         assertNotNull(vm.userUiState.value.error)
     }
 
+    /**
+     * Shiori 1.8.0 answers a wrong password with an error object, and its middleware puts that
+     * under `message`, where 1.7.4 had the text itself. Not finding a text there, the dialog said
+     * "The server answered HTTP 400". The bare object is what the server sends without that
+     * middleware.
+     */
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            """{"ok":false,"message":{"error":"username or password do not match"}}""",
+            """{"error":"username or password do not match"}""",
+            """{"ok":false,"message":"username or password do not match"}""",
+        ]
+    )
+    fun `a wrong password shows what the server says about it`(body: String) = runTest(dispatcher) {
+        loginUseCase.stub {
+            on { invoke(any(), any(), any()) } doReturn
+                flowOf(Result.Loading(null), Result.Error(Result.ErrorType.HttpError(statusCode = 400, message = body)))
+        }
+        val vm = viewModel()
+
+        vm.sendLogin()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("username or password do not match", vm.userUiState.value.error)
+    }
+
     /** The pair (R7): a login that does return a session is a success, not an error. */
     @Test
     fun `a login with a session succeeds`() = runTest(dispatcher) {
