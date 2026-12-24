@@ -35,8 +35,9 @@ internal fun TwoPaneDetail(
     LaunchedEffect(bookmarkId) { feedViewModel.loadBookmarkById(bookmarkId) }
 
     bookmark?.takeIf { it.id == bookmarkId }?.let {
-        // Keyed so that picking a second bookmark builds a fresh reader. Without it the screen's
-        // LaunchedEffect(Unit) never runs again and the pane keeps the first article.
+        // Keyed so that picking a second bookmark starts the screen over. Without it its
+        // LaunchedEffect(Unit) never runs again and the pane keeps the first article. The view
+        // model is the same one for every bookmark: load() drops whatever it had.
         key(bookmarkId) {
             ReadableContentScreen(
                 readableContentViewModel = koinViewModel(),

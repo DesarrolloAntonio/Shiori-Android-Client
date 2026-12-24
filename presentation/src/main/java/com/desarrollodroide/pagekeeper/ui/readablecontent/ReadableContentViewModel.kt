@@ -15,6 +15,7 @@ import com.desarrollodroide.pagekeeper.ui.components.UiState
 import com.desarrollodroide.pagekeeper.ui.components.error
 import com.desarrollodroide.pagekeeper.ui.components.isLoading
 import com.desarrollodroide.pagekeeper.ui.components.success
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -31,6 +32,8 @@ class ReadableContentViewModel(
     val readableContentState = _readableContentState.asStateFlow()
 
     val themeMode = MutableStateFlow<ThemeMode>(ThemeMode.AUTO)
+
+    private var loading: Job? = null
 
     /**
      * Reads the preferences and then asks for the article, in that order, in one coroutine.
@@ -49,12 +52,18 @@ class ReadableContentViewModel(
      *
      * Keeping the url and the token as locals is the point: there is no field left for a second
      * coroutine to read before it has been written.
+     *
+     * Beside the list one view model serves every bookmark, so a load still running for another
+     * one is stopped, and its article is gone at once: a slow answer would otherwise put it under
+     * this bookmark's title.
      */
     fun load(
         bookmarkId: Int,
         bookmarkUrl: String,
     ) {
-        viewModelScope.launch {
+        loading?.cancel()
+        _readableContentState.isLoading(true)
+        loading = viewModelScope.launch {
             val serverUrl = settingsPreferenceDataSource.getUrl()
             val token = settingsPreferenceDataSource.getToken()
             themeMode.value = settingsPreferenceDataSource.getThemeMode()
@@ -101,6 +110,7 @@ class ReadableContentViewModel(
                 }
         }
     }
+    // On its own, so picking another bookmark does not cost this one its copy.
     private fun saveHtmlContent(bookmarkId: Int, url: String, html: String) {
         viewModelScope.launch {
             val bookmarkHtml = BookmarkHtmlEntity(id = bookmarkId, url = url, readableContentHtml = html)

@@ -10,14 +10,17 @@ import com.desarrollodroide.model.ReadableContent
 import com.desarrollodroide.model.ReadableMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -61,9 +64,10 @@ class ReadableContentLoadTest {
 
     private val unreachable: Result<ReadableContent> = Result.Error(Result.ErrorType.IOError(IOException("refused")))
 
-    private fun serverAnswers(bookmarkId: Int, answer: Result<ReadableContent>) = useCase.stub {
+    private fun serverAnswers(bookmarkId: Int, answer: Result<ReadableContent>, after: Long = 0) = useCase.stub {
         on { invoke(any(), any(), eq(bookmarkId)) } doReturn flow {
             emit(Result.Loading(null))
+            delay(after)
             emit(answer)
         }
     }
@@ -80,6 +84,55 @@ class ReadableContentLoadTest {
 
     @AfterEach
     fun tearDown() = Dispatchers.resetMain()
+
+    /**
+     * Beside the list, on a tablet, one view model serves every bookmark. Picking a second one
+     * before the first had loaded let the slower answer win: the first article, under the second's
+     * title and buttons.
+     */
+    @Test
+    fun `a slow article does not replace the one picked after it`() = runTest(dispatcher) {
+        serverAnswers(1, article("first"), after = 1_000)
+        serverAnswers(2, article("second"), after = 100)
+        val vm = viewModel()
+
+        vm.load(bookmarkId = 1, bookmarkUrl = "http://a.com/1")
+        advanceTimeBy(50)
+        vm.load(bookmarkId = 2, bookmarkUrl = "http://a.com/2")
+        advanceUntilIdle()
+
+        assertEquals("second", vm.readableContentState.value.data?.html)
+    }
+
+    @Test
+    fun `a slow failure does not replace the article picked after it`() = runTest(dispatcher) {
+        serverAnswers(1, unreachable, after = 1_000)
+        serverAnswers(2, article("second"), after = 100)
+        val vm = viewModel()
+
+        vm.load(bookmarkId = 1, bookmarkUrl = "http://a.com/1")
+        advanceTimeBy(50)
+        vm.load(bookmarkId = 2, bookmarkUrl = "http://a.com/2")
+        advanceUntilIdle()
+
+        assertNull(vm.readableContentState.value.error)
+        assertEquals("second", vm.readableContentState.value.data?.html)
+    }
+
+    /** The article on screen belongs to the last bookmark, so it goes as soon as another is picked. */
+    @Test
+    fun `picking another bookmark takes the old article away at once`() = runTest(dispatcher) {
+        serverAnswers(1, article("first"))
+        serverAnswers(2, article("second"), after = 100)
+        val vm = viewModel()
+        vm.load(bookmarkId = 1, bookmarkUrl = "http://a.com/1")
+        advanceUntilIdle()
+
+        vm.load(bookmarkId = 2, bookmarkUrl = "http://a.com/2")
+
+        assertTrue(vm.readableContentState.value.isLoading)
+        assertNull(vm.readableContentState.value.data)
+    }
 
     /**
      * A dead link, a pdf: Shiori answers 200 with nothing in it. The reader drew a blank page, and
