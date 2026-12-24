@@ -494,6 +494,9 @@ class FeedViewModel(
         // This view model outlives a logout, so the next account opened the feed with the
         // previous one's search still typed in, and read "No bookmarks yet" over its library.
         clearSearch()
+        // The same with "Hidden tag" chosen: an account that hides none has nothing to show there.
+        showOnlyHiddenTag.value = false
+        selectedOptionIndex.value = 0
         viewModelScope.launch {
             settingsPreferenceDataSource.saveUser(
                 password = "",

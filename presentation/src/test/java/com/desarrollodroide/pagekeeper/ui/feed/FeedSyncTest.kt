@@ -396,4 +396,21 @@ class FeedSyncTest {
         verify(tagsRepository).createTag(eq("renewed"), any(), any())
         verify(bookmarksRepository).addTagsToBookmarks(eq("renewed"), any(), any(), any())
     }
+
+    /**
+     * The next account has no hidden tag, and "Hidden tag" was still chosen: it opened on an empty
+     * list over a full library.
+     */
+    @Test
+    fun `logging out leaves the hidden tag view`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.showOnlyHiddenTag.value = true
+        vm.selectedOptionIndex.value = 1
+
+        vm.resetData()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(false, vm.showOnlyHiddenTag.value)
+        assertEquals(0, vm.selectedOptionIndex.value)
+    }
 }
