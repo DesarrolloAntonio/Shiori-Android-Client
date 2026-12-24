@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -412,5 +413,22 @@ class FeedSyncTest {
 
         assertEquals(false, vm.showOnlyHiddenTag.value)
         assertEquals(0, vm.selectedOptionIndex.value)
+    }
+
+    /** It said the ebook "may not have been generated yet" to someone who had to log in again. */
+    @Test
+    fun `an ebook asked for with an expired session offers the login`() = runTest(dispatcher) {
+        downloadFileUseCase.stub {
+            onBlocking { execute(any(), any(), any()) } doAnswer { throw java.io.IOException(SESSION_HAS_BEEN_EXPIRED) }
+        }
+        val vm = viewModel()
+
+        vm.downloadFile(Bookmark.mock())
+
+        // The download runs on Dispatchers.IO, so either state can be the first to arrive.
+        val error = combine(vm.bookmarksUiState, vm.downloadUiState) { feed, download -> feed.error to download }
+            .first { (feedError, download) -> !download.isLoading && (feedError != null || download.error != null) }
+        assertEquals(SESSION_HAS_BEEN_EXPIRED, error.first)
+        assertEquals(null, error.second.error)
     }
 }

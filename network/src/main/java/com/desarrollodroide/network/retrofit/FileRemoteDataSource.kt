@@ -3,6 +3,7 @@ package com.desarrollodroide.network.retrofit
 import android.content.Context
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.io.File
 import java.io.IOException
 
@@ -24,12 +25,22 @@ class FileRemoteDataSource(
         fileName: String,
         sessionId: String
     ): File {
+        val bytes = fetchEbook(url, sessionId)
+        val directory = context.getExternalFilesDir(null)
+        val downloadedFile = File(directory, "${cleanFileName(fileName)}.epub")
+        downloadedFile.writeBytes(bytes)
+        return downloadedFile
+    }
+
+    /** Apart from the writing, so what the server answers can be tested without a device. */
+    internal fun fetchEbook(url: String, sessionId: String): ByteArray {
         val request = Request.Builder()
             .url(url)
             .addHeader("X-Session-Id", sessionId)
             .build()
 
         client.newCall(request).execute().use { response ->
+            if (response.isShioriLoginRedirect()) throw IOException(SESSION_EXPIRED_MESSAGE)
             if (!response.isSuccessful) {
                 throw IOException("Could not download the ebook: HTTP ${response.code}")
             }
@@ -45,12 +56,16 @@ class FileRemoteDataSource(
                 )
             }
 
-            val directory = context.getExternalFilesDir(null)
-            val downloadedFile = File(directory, "${cleanFileName(fileName)}.epub")
-            downloadedFile.writeBytes(bytes)
-            return downloadedFile
+            return bytes
         }
     }
+
+    /**
+     * Shiori answers a dead session by sending the request to `<root>?dst=<what was asked for>`.
+     * Any other redirect is something in front of it, like a proxy with a login of its own.
+     */
+    private fun Response.isShioriLoginRedirect(): Boolean =
+        priorResponse != null && request.url.queryParameter("dst") != null
 
     private fun ByteArray.startsWithZipMagic(): Boolean =
         size >= 2 && this[0] == 'P'.code.toByte() && this[1] == 'K'.code.toByte()

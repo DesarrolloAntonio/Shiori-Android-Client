@@ -649,7 +649,13 @@ class FeedViewModel(
                 _downloadUiState.value = UiState(data = downloadedFile)
                 showEpubOptionsDialog.value = true
             } catch (e: Exception) {
-                _downloadUiState.value = UiState(error = e.message)
+                if (e.message == SESSION_HAS_BEEN_EXPIRED) {
+                    // The dialog a sync shows, with its way to the login.
+                    _downloadUiState.value = UiState()
+                    _bookmarksUiState.error(errorMessage = SESSION_HAS_BEEN_EXPIRED)
+                } else {
+                    _downloadUiState.value = UiState(error = e.message)
+                }
             }
         }
     }
