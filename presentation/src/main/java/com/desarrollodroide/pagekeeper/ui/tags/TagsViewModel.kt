@@ -14,6 +14,8 @@ import com.desarrollodroide.pagekeeper.ui.components.UiState
 import com.desarrollodroide.pagekeeper.ui.components.error
 import com.desarrollodroide.pagekeeper.ui.components.isLoading
 import com.desarrollodroide.pagekeeper.ui.components.success
+import com.desarrollodroide.pagekeeper.ui.login.NEEDS_SHIORI_1_8
+import com.desarrollodroide.pagekeeper.ui.login.messageForUser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -83,7 +85,7 @@ class TagsViewModel(
                 token = settingsPreferenceDataSource.getToken(),
                 tagId = tag.id,
                 name = newName,
-            ).collect { it.reportIfFailed("Could not rename tag") }
+            ).collect { it.reportIfFailed("Could not rename tag", missingRoute = NEEDS_SHIORI_1_8) }
         }
     }
 
@@ -93,7 +95,7 @@ class TagsViewModel(
                 serverUrl = settingsPreferenceDataSource.getUrl(),
                 token = settingsPreferenceDataSource.getToken(),
                 tagId = tag.id,
-            ).collect { it.reportIfFailed("Could not delete tag") }
+            ).collect { it.reportIfFailed("Could not delete tag", missingRoute = NEEDS_SHIORI_1_8) }
         }
     }
 
@@ -101,10 +103,10 @@ class TagsViewModel(
         _actionError.value = null
     }
 
-    private fun <T> Result<T>.reportIfFailed(fallback: String) {
+    private fun <T> Result<T>.reportIfFailed(what: String, missingRoute: String? = null) {
         if (this is Result.Error) {
-            Log.v(TAG, "$fallback: ${error?.message}")
-            _actionError.value = error?.message?.takeIf { it.isNotBlank() } ?: fallback
+            Log.v(TAG, "$what: ${error?.message}")
+            _actionError.value = error.messageForUser(missingRoute = missingRoute)
         }
     }
 

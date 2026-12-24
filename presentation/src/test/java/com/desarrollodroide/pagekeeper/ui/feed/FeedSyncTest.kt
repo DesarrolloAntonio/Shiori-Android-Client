@@ -111,6 +111,7 @@ class FeedSyncTest {
     private val bookmarksRepository: BookmarksRepository = mock()
     private val downloadFileUseCase: DownloadFileUseCase = mock()
     private val tagsRepository: TagsRepository = mock()
+    private val updateBookmarkCacheUseCase: UpdateBookmarkCacheUseCase = mock()
 
     @BeforeEach
     fun setUp() {
@@ -129,7 +130,7 @@ class FeedSyncTest {
         getTagsUseCase = getTagsUseCase,
         getLocalPagingBookmarksUseCase = getLocalPagingBookmarksUseCase,
         deleteBookmarkUseCase = mock<DeleteBookmarkUseCase>(),
-        updateBookmarkCacheUseCase = mock<UpdateBookmarkCacheUseCase>(),
+        updateBookmarkCacheUseCase = updateBookmarkCacheUseCase,
         downloadFileUseCase = downloadFileUseCase,
         getAllRemoteBookmarksUseCase = getAllRemoteBookmarksUseCase,
         deleteLocalBookmarkUseCase = mock<DeleteLocalBookmarkUseCase>(),
@@ -556,5 +557,17 @@ class FeedSyncTest {
         vm.resetData()
 
         assertEquals(emptyList<Bookmark>(), vm.selectedBookmarks.value)
+    }
+
+    /** Servers before 1.8.0 have no such route, and answer it with a page of their own. */
+    @Test
+    fun `adding tags on an older server says which one it needs`() = runTest(dispatcher) {
+        val vm = addTagTo(bookmark(1)) { throw RequestRefusedException(404, "404 page not found") }
+
+        assertEquals(
+            "Tags added to 0 of 1 bookmarks. This needs Shiori 1.8.0 or newer on the server. " +
+                "The ones left are still selected.",
+            vm.bookmarksUiState.value.error,
+        )
     }
 }

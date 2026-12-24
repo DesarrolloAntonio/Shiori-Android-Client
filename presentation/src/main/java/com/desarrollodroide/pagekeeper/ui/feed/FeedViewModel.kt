@@ -47,6 +47,7 @@ import com.desarrollodroide.domain.usecase.DeleteLocalBookmarkUseCase
 import com.desarrollodroide.domain.usecase.GetTagsUseCase
 import com.desarrollodroide.domain.usecase.GetAllRemoteBookmarksUseCase
 import com.desarrollodroide.pagekeeper.ui.components.success
+import com.desarrollodroide.pagekeeper.ui.login.NEEDS_SHIORI_1_8
 import com.desarrollodroide.pagekeeper.ui.login.messageForUser
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
@@ -642,7 +643,7 @@ class FeedViewModel(
             errorMessage = if (error is Result.ErrorType.SessionExpired) {
                 SESSION_HAS_BEEN_EXPIRED
             } else {
-                message(error.messageForUser().trimEnd('.') + ".")
+                message(error.messageForUser(missingRoute = NEEDS_SHIORI_1_8).trimEnd('.') + ".")
             }
         )
     }

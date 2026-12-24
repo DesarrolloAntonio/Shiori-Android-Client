@@ -238,6 +238,7 @@ class LoginViewModel(
  */
 internal fun Result.ErrorType?.messageForUser(
     unreachable: String = "Can't reach the server. Check the address and your connection.",
+    missingRoute: String? = null,
 ): String {
     // "Failed to connect to /192.168.1.68:18080" was read as "my account is gone".
     if (this is Result.ErrorType.IOError) return unreachable
@@ -246,10 +247,15 @@ internal fun Result.ErrorType?.messageForUser(
             JsonParser.parseString(message.orEmpty()).asJsonObject.shioriMessage()
         }.getOrNull()
         if (!shioriMessage.isNullOrBlank()) return shioriMessage
+        // Shiori says what it did not find. A 404 without its words is a server without that route.
+        if (statusCode == 404 && missingRoute != null) return missingRoute
         statusCode?.let { return "The server answered HTTP $it" }
     }
     return this?.throwable?.message ?: this?.message ?: "Unknown error"
 }
+
+/** For what 1.8.0 brought, renaming and deleting tags and tagging a selection: see [messageForUser]. */
+internal const val NEEDS_SHIORI_1_8 = "This needs Shiori 1.8.0 or newer on the server."
 
 /** The text under `message` or `error`, whichever there is, or one inside the other. */
 private fun JsonObject.shioriMessage(): String? {
