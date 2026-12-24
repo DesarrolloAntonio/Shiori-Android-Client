@@ -69,7 +69,7 @@ class ReadableContentViewModel(
                     when (result) {
                         is Result.Error -> {
                             Log.v(TAG, "Error getting bookmark readable content: ${result.error?.message}")
-                            getLocalHtmlContent(bookmarkId)
+                            showSavedArticle(bookmarkId, otherwise = "No local content available")
                         }
                         is Result.Loading -> {
                             Log.v(TAG, "Loading, getting bookmark readable content...")
@@ -79,11 +79,21 @@ class ReadableContentViewModel(
                         is Result.Success -> {
                             Log.v(TAG, "Get bookmark readable content successfully.")
                             result.data?.let {
-                                _readableContentState.success(it.message)
-                                saveHtmlContent(
-                                    bookmarkId = bookmarkId,
-                                    url = bookmarkUrl,
-                                    html = it.message.html)
+                                // For a page it could not read, a dead link or a pdf, Shiori
+                                // answers 200 with nothing in it. That is no article to show, nor
+                                // one to save over a copy from when there was.
+                                if (it.message.html.isBlank()) {
+                                    showSavedArticle(
+                                        bookmarkId,
+                                        otherwise = "The server found no article on this page. Open the original to read it.",
+                                    )
+                                } else {
+                                    _readableContentState.success(it.message)
+                                    saveHtmlContent(
+                                        bookmarkId = bookmarkId,
+                                        url = bookmarkUrl,
+                                        html = it.message.html)
+                                }
                             }
                         }
                         else -> {}
@@ -98,15 +108,13 @@ class ReadableContentViewModel(
         }
     }
 
-    private fun getLocalHtmlContent(bookmarkId: Int) {
-        viewModelScope.launch {
-            val bookmarkHtml = bookmarkHtmlDao.getBookmarkHtml(bookmarkId)
-            if (bookmarkHtml != null) {
-                val readableMessage = ReadableMessage(content = "", html = bookmarkHtml.readableContentHtml)
-                _readableContentState.success(readableMessage)
-            } else {
-                _readableContentState.error(errorMessage = "No local content available")
-            }
+    /** The copy kept on the device, or [otherwise]. A blank one, from earlier versions, is no copy. */
+    private suspend fun showSavedArticle(bookmarkId: Int, otherwise: String) {
+        val html = bookmarkHtmlDao.getBookmarkHtml(bookmarkId)?.readableContentHtml
+        if (html.isNullOrBlank()) {
+            _readableContentState.error(errorMessage = otherwise)
+        } else {
+            _readableContentState.success(ReadableMessage(content = "", html = html))
         }
     }
 
