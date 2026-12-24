@@ -6,6 +6,7 @@ import okhttp3.Request
 import okhttp3.Response
 import java.io.File
 import java.io.IOException
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
 
 /**
  * Downloads a bookmark's epub.
@@ -41,6 +42,9 @@ class FileRemoteDataSource(
 
         client.newCall(request).execute().use { response ->
             if (response.isShioriLoginRedirect()) throw IOException(SESSION_EXPIRED_MESSAGE)
+            if (response.code == HTTP_NOT_FOUND) {
+                throw IOException("The server has no ebook for this bookmark. It may not have been generated yet.")
+            }
             if (!response.isSuccessful) {
                 throw IOException("Could not download the ebook: HTTP ${response.code}")
             }
@@ -50,10 +54,7 @@ class FileRemoteDataSource(
             // An epub is a zip. Anything else here is the server answering with something other
             // than the file, and saving it would leave an unopenable download behind.
             if (!bytes.startsWithZipMagic()) {
-                throw IOException(
-                    "The server did not return an ebook for this bookmark. " +
-                        "It may not have been generated yet."
-                )
+                throw IOException("What the server returned for this bookmark is not an ebook.")
             }
 
             return bytes

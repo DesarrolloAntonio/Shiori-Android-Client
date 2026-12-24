@@ -77,4 +77,23 @@ class EbookDownloadTest {
     private companion object {
         const val EBOOK = "/bookmark/1/ebook"
     }
+
+    /** What the server answers for an ebook it has not made. It was told as "HTTP 404". */
+    @Test
+    fun `an ebook the server has not made says so`() {
+        ebookAnswer = MockResponse().setResponseCode(404)
+
+        assertEquals(
+            "The server has no ebook for this bookmark. It may not have been generated yet.",
+            assertThrows<IOException> { fetch() }.message,
+        )
+    }
+
+    /** The pair: any other error keeps its number. */
+    @Test
+    fun `a server error is told as one`() {
+        ebookAnswer = MockResponse().setResponseCode(502)
+
+        assertEquals("Could not download the ebook: HTTP 502", assertThrows<IOException> { fetch() }.message)
+    }
 }
