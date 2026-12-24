@@ -26,8 +26,10 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
+import org.mockito.kotlin.verify
 
 /**
  * "Hide tag" puts a spinner up while the tags load, and that dialog cannot be dismissed.
@@ -128,5 +130,19 @@ class SettingsViewModelHideTagTest {
 
         assertFalse(vm.tagsState.value.isLoading)
         assertEquals(fromServer, vm.tagsState.value.data)
+    }
+
+    /** The sync worker can renew the session while Settings is open. */
+    @Test
+    fun `the tags are asked for with the session stored now`() = runTest(dispatcher) {
+        tagsAnswer(flowOf(Result.Success(storedTags)))
+        val vm = viewModel()
+        testScheduler.advanceUntilIdle()
+        preferences.stub { onBlocking { getToken() } doReturn "renewed" }
+
+        vm.getTags()
+        testScheduler.advanceUntilIdle()
+
+        verify(getTagsUseCase).invoke(any(), eq("renewed"))
     }
 }

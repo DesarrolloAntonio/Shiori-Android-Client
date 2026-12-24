@@ -218,11 +218,16 @@ class FeedViewModel(
         viewModelScope.launch {
             // Settings can move the session to a new address of the same server (#64). Read only
             // once at start, the feed went on asking the old address for every sync and thumbnail
-            // until the app was relaunched. Empty is a logout, which the login screen handles.
+            // until the app was relaunched. The sync worker can renew the session too, and with the
+            // old one every thumbnail came back blank. Empty is a logout, which the login screen
+            // handles. The url goes last: it is what makes the images ask.
             settingsPreferenceDataSource.getUser()
-                .map { it.account.serverUrl }
                 .distinctUntilChanged()
-                .collect { url -> if (url.isNotEmpty()) _serverUrl.value = url }
+                .collect { user ->
+                    if (user.token.isNotEmpty()) _token.value = user.token
+                    if (user.session.isNotEmpty()) _xSessionId.value = user.session
+                    if (user.account.serverUrl.isNotEmpty()) _serverUrl.value = user.account.serverUrl
+                }
         }
         viewModelScope.launch {
             getTagsUseCase.getLocalTags()
@@ -241,8 +246,6 @@ class FeedViewModel(
     fun loadInitialData() {
         viewModelScope.launch {
             _serverUrl.value = settingsPreferenceDataSource.getUrl()
-            _token.value = settingsPreferenceDataSource.getToken()
-            _xSessionId.value = settingsPreferenceDataSource.getSession()
             //getLocalTags()
             if (_tagsState.value.data.isNullOrEmpty()) {
                 getRemoteTags()
@@ -428,7 +431,7 @@ class FeedViewModel(
         tagsJob =  viewModelScope.launch {
             getTagsUseCase.invoke(
                 serverUrl = _serverUrl.value,
-                token = _token.value,
+                token = settingsPreferenceDataSource.getToken(),
             )
                 .distinctUntilChanged()
                 .collect() { result ->
@@ -549,7 +552,7 @@ class FeedViewModel(
 
                 selected.forEach { bookmark ->
                     bookmarksRepository.addTagsToBookmarks(
-                        token = _token.value,
+                        token = settingsPreferenceDataSource.getToken(),
                         serverUrl = _serverUrl.value,
                         bookmarkIds = listOf(bookmark.id),
                         tagIds = (bookmark.tags.map { it.id } + newTagIds).distinct(),
@@ -570,7 +573,7 @@ class FeedViewModel(
     private suspend fun createTag(name: String): Int? {
         var created: Int? = null
         tagsRepository.createTag(
-            token = _token.value,
+            token = settingsPreferenceDataSource.getToken(),
             serverUrl = _serverUrl.value,
             name = name,
         ).collect { result ->

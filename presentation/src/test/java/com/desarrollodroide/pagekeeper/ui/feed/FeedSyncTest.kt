@@ -1,5 +1,6 @@
 package com.desarrollodroide.pagekeeper.ui.feed
 
+import com.desarrollodroide.common.result.Result as NetworkResult
 import com.desarrollodroide.data.local.preferences.SettingsPreferenceDataSource
 import com.desarrollodroide.data.local.room.dao.BookmarksDao
 import com.desarrollodroide.data.helpers.SESSION_HAS_BEEN_EXPIRED
@@ -23,6 +24,7 @@ import androidx.paging.PagingData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -105,6 +107,7 @@ class FeedSyncTest {
 
     private val bookmarksRepository: BookmarksRepository = mock()
     private val downloadFileUseCase: DownloadFileUseCase = mock()
+    private val tagsRepository: TagsRepository = mock()
 
     @BeforeEach
     fun setUp() {
@@ -129,7 +132,7 @@ class FeedSyncTest {
         deleteLocalBookmarkUseCase = mock<DeleteLocalBookmarkUseCase>(),
         syncManager = mock<SyncWorks>(),
         bookmarksRepository = bookmarksRepository,
-        tagsRepository = mock<TagsRepository>(),
+        tagsRepository = tagsRepository,
     )
 
     /**
@@ -338,5 +341,59 @@ class FeedSyncTest {
 
         verify(preferences).setSelectedCategories(listOf("31"))
         verify(getTagsUseCase).invoke(any(), any())
+    }
+
+    private fun userWith(token: String) = User(
+        session = token, token = token,
+        account = Account(userName = "qa", password = "", owner = false, serverUrl = "http://test.com"),
+    )
+
+    /**
+     * The sync worker signs in again on its own while the list is open. The thumbnails went on
+     * asking with the session read at the start, and stayed blank until the app was relaunched.
+     */
+    @Test
+    fun `the thumbnails follow the stored session`() = runTest(dispatcher) {
+        val stored = MutableStateFlow(userWith("first"))
+        preferences.stub { on { getUser() } doReturn stored }
+        val vm = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        stored.value = userWith("renewed")
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("renewed", vm.token.value)
+        assertEquals("renewed", vm.xSessionId.value)
+    }
+
+    @Test
+    fun `the tags are asked for with the session stored now`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.initializeIfNeeded()
+        testScheduler.advanceUntilIdle()
+        preferences.stub { onBlocking { getToken() } doReturn "renewed" }
+
+        vm.getRemoteTags()
+        testScheduler.advanceUntilIdle()
+
+        verify(getTagsUseCase).invoke(any(), eq("renewed"))
+    }
+
+    @Test
+    fun `tags are added to a selection with the session stored now`() = runTest(dispatcher) {
+        tagsRepository.stub {
+            on { createTag(any(), any(), any()) } doReturn flowOf(NetworkResult.Success(Tag(id = 7, name = "new")))
+        }
+        val vm = viewModel()
+        vm.initializeIfNeeded()
+        testScheduler.advanceUntilIdle()
+        preferences.stub { onBlocking { getToken() } doReturn "renewed" }
+
+        vm.toggleSelection(Bookmark.mock())
+        vm.addTagsToSelected(listOf("new"))
+        testScheduler.advanceUntilIdle()
+
+        verify(tagsRepository).createTag(eq("renewed"), any(), any())
+        verify(bookmarksRepository).addTagsToBookmarks(eq("renewed"), any(), any(), any())
     }
 }

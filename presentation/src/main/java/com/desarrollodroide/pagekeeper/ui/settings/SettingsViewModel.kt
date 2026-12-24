@@ -58,7 +58,6 @@ class SettingsViewModel(
 
     val useDynamicColors = MutableStateFlow(false)
     val themeMode = MutableStateFlow(ThemeMode.AUTO)
-    private var _token = ""
     // These were plain vars written from a coroutine and read straight from composition. Compose
     // never saw them change, so the server url and the version footer stayed blank unless some
     // other state happened to force a recomposition after loadSettings() had finished.
@@ -205,7 +204,6 @@ class SettingsViewModel(
         viewModelScope.launch {
             useDynamicColors.value = settingsPreferenceDataSource.getUseDynamicColors()
             themeMode.value = settingsPreferenceDataSource.getThemeMode()
-            _token = settingsPreferenceDataSource.getToken()
             _serverVersion.value = settingsPreferenceDataSource.getServerVersion()
             _serverUrl.value = settingsPreferenceDataSource.getUrl()
         }
@@ -219,7 +217,7 @@ class SettingsViewModel(
             var storedTags: List<Tag>? = null
             getTagsUseCase.invoke(
                 serverUrl = settingsPreferenceDataSource.getUrl(),
-                token = _token,
+                token = settingsPreferenceDataSource.getToken(),
             )
                 .distinctUntilChanged()
                 .collect { result ->
