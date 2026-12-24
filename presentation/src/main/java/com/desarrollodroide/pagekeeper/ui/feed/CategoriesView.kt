@@ -100,7 +100,7 @@ fun CategoriesView(
 
             if (tagToHide != null) {
                 HiddenTagCard(
-                    tagToHide = tagToHide,
+                    tagToHide = tagToHide.namedAsIn(uniqueCategories),
                     selectedOptionIndex = selectedOptionIndex,
                     onSelectedOptionIndexChanged = onSelectedOptionIndexChanged,
                     onFilterHiddenTag = onFilterHiddenTag,
@@ -338,6 +338,9 @@ internal fun TagFilterChip(
         border = null,
     )
 }
+
+/** The hidden tag as the setting has it, under the name it has now if it was renamed since. */
+internal fun Tag.namedAsIn(tags: List<Tag>): Tag = tags.firstOrNull { it.id == id }?.let { copy(name = it.name) } ?: this
 
 /**
  * Shown only when a tag is set as hidden in Settings: switches between the library without it,

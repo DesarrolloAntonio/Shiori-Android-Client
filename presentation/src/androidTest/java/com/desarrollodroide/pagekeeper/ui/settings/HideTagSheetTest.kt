@@ -1,5 +1,8 @@
 package com.desarrollodroide.pagekeeper.ui.settings
 
+import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -62,5 +65,30 @@ class HideTagSheetTest {
             hideTag = null,
             onNavigateToTags = {},
         )
+    }
+
+    /** With no tags to offer and no server, the row did nothing at all. */
+    @Test
+    fun tagsThatCannotBeLoadedSayWhy() {
+        rule.setContent { ShioriTheme { section(UiState(error = "Can't reach the server.", idle = false)) } }
+        rule.onNodeWithText("Can't reach the server.").assertDoesNotExist()
+
+        rule.onNodeWithText("Hide tag").performClick()
+        rule.onNodeWithText("Can't reach the server.").assertExists()
+
+        rule.onNodeWithText("Accept").performClick()
+        rule.onNodeWithText("Can't reach the server.").assertDoesNotExist()
+    }
+
+    /** The wait lasts as long as the server takes to fail, up to a minute, and could not be left. */
+    @Test
+    fun theWaitForTheTagsCanBeLeft() {
+        rule.setContent { ShioriTheme { section(UiState(isLoading = true, idle = false)) } }
+        rule.onNodeWithText("Hide tag").performClick()
+
+        val dialog = (rule.onNode(isDialog()).fetchSemanticsNode().root as ViewRootForTest).view
+        rule.runOnUiThread { dialog.findViewTreeOnBackPressedDispatcherOwner()!!.onBackPressedDispatcher.onBackPressed() }
+
+        rule.onNode(isDialog()).assertDoesNotExist()
     }
 }

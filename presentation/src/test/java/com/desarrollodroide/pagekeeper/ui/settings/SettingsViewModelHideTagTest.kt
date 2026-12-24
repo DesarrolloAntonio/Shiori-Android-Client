@@ -13,6 +13,7 @@ import com.desarrollodroide.pagekeeper.helpers.ThemeManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -144,5 +145,49 @@ class SettingsViewModelHideTagTest {
         testScheduler.advanceUntilIdle()
 
         verify(getTagsUseCase).invoke(any(), eq("renewed"))
+    }
+
+    /** The setting keeps a copy of the name, and nobody updates it when the tag is renamed. */
+    @Test
+    fun `a renamed hidden tag shows its new name`() = runTest(dispatcher) {
+        preferences.stub { on { hideTagFlow } doReturn flowOf(Tag(1, "kotlin")) }
+        getTagsUseCase.stub { on { getLocalTags() } doReturn flowOf(listOf(Tag(1, "kotlin-dev"), Tag(2, "android"))) }
+
+        assertEquals("kotlin-dev", viewModel().tagToHide.first { it != null }?.name)
+    }
+
+    /** The pair: before the first sync there is no list to look it up in. */
+    @Test
+    fun `a hidden tag that is not in the list keeps the name it had`() = runTest(dispatcher) {
+        preferences.stub { on { hideTagFlow } doReturn flowOf(Tag(1, "kotlin")) }
+        getTagsUseCase.stub { on { getLocalTags() } doReturn flowOf(emptyList()) }
+
+        assertEquals("kotlin", viewModel().tagToHide.first { it != null }?.name)
+    }
+
+    /** The error is shown now, so it cannot be the exception's own text or a proxy's page. */
+    @Test
+    fun `tags that cannot be loaded give a reason for people`() = runTest(dispatcher) {
+        tagsAnswer(flowOf(Result.Error(Result.ErrorType.HttpError(statusCode = 502, message = "<html>"))))
+        val vm = viewModel()
+
+        vm.getTags()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("The server answered HTTP 502", vm.tagsState.value.error)
+    }
+
+    /** Asked again after a failure, the old error must not be on screen while it loads. */
+    @Test
+    fun `asking again starts by loading`() = runTest(dispatcher) {
+        tagsAnswer(flowOf(Result.Error(Result.ErrorType.IOError(Exception("refused")))))
+        val vm = viewModel()
+        vm.getTags()
+        testScheduler.advanceUntilIdle()
+
+        vm.getTags()
+
+        assertEquals(true, vm.tagsState.value.isLoading)
+        assertEquals(null, vm.tagsState.value.error)
     }
 }

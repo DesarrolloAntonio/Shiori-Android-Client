@@ -180,4 +180,12 @@ class FilterAndConfirmMenuTest {
         assertEquals(listOf(1), optionIndexes)
         assertEquals(listOf(true), hiddenFilter)
     }
+
+    /** The setting keeps the name the tag had when it was hidden. */
+    @Test
+    fun aRenamedHiddenTagShowsItsNewName() {
+        setFilter(tagToHide = android.copy(name = "before"))
+
+        rule.onNodeWithText("Hidden: android").assertIsDisplayed()
+    }
 }

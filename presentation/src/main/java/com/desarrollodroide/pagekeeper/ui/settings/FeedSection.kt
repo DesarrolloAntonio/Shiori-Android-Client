@@ -1,6 +1,7 @@
 package com.desarrollodroide.pagekeeper.ui.settings
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.ViewColumn
@@ -18,6 +19,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.desarrollodroide.model.Tag
+import com.desarrollodroide.pagekeeper.ui.components.ConfirmDialog
+import com.desarrollodroide.pagekeeper.ui.components.DialogTone
 import com.desarrollodroide.pagekeeper.ui.components.InfiniteProgressDialog
 import com.desarrollodroide.pagekeeper.ui.components.UiState
 import kotlinx.coroutines.launch
@@ -72,8 +75,20 @@ fun FeedSection(
         )
     }
 
-    if (tagsUiState.isLoading) {
-        InfiniteProgressDialog(onDismissRequest = {})
+    // Closing it only stops waiting: tags that arrive later are kept for the next time.
+    if (hideTagSheetRequested && tagsUiState.isLoading) {
+        InfiniteProgressDialog(onDismissRequest = { hideTagSheetRequested = false })
+    }
+    if (hideTagSheetRequested && tagsUiState.error != null) {
+        ConfirmDialog(
+            icon = Icons.Filled.Error,
+            tone = DialogTone.Danger,
+            title = "Could not load the tags",
+            content = tagsUiState.error,
+            openDialog = remember { mutableStateOf(true) },
+            onConfirm = { hideTagSheetRequested = false },
+            onDismissRequest = { hideTagSheetRequested = false },
+        )
     }
 
     val sheetStateCategories = rememberModalBottomSheetState(skipPartiallyExpanded = false)

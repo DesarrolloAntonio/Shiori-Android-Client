@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import coil3.ImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import com.desarrollodroide.pagekeeper.helpers.ThemeManager
+import com.desarrollodroide.pagekeeper.ui.feed.namedAsIn
 import com.desarrollodroide.pagekeeper.ui.login.messageForUser
 import com.desarrollodroide.pagekeeper.ui.components.UiState
 import com.desarrollodroide.pagekeeper.ui.components.error
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
@@ -84,7 +86,11 @@ class SettingsViewModel(
     val createArchive: StateFlow<Boolean> = settingsPreferenceDataSource.createArchiveFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    val tagToHide: StateFlow<Tag?> = settingsPreferenceDataSource.hideTagFlow
+    // The setting keeps the name the tag had when it was hidden, so a rename has to be looked up.
+    val tagToHide: StateFlow<Tag?> = combine(
+        settingsPreferenceDataSource.hideTagFlow,
+        getTagsUseCase.getLocalTags(),
+    ) { hidden, tags -> hidden?.namedAsIn(tags) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
 
@@ -210,9 +216,10 @@ class SettingsViewModel(
     }
 
     fun getTags() {
-      viewModelScope.launch {
-            // The dialog shown while this loads cannot be dismissed, so every way out of the
-            // request has to end the loading state. Hiding a tag is a local setting: when the
+        // Before anything is asked, or the error of the last attempt shows again meanwhile.
+        _tagsState.isLoading(true)
+        viewModelScope.launch {
+            // Every way out of the request has to end the loading state. Hiding a tag is a local setting: when the
             // server cannot be reached, the tags already stored on the device are enough.
             var storedTags: List<Tag>? = null
             getTagsUseCase.invoke(
@@ -229,9 +236,7 @@ class SettingsViewModel(
                                 _tagsState.success(fallback)
                             } else {
                                 _tagsState.error(
-                                    errorMessage = result.error?.throwable?.message
-                                        ?: result.error?.message
-                                        ?: "Could not load tags"
+                                    errorMessage = result.error.messageForUser()
                                 )
                             }
                         }
