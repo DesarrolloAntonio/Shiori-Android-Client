@@ -97,7 +97,7 @@ class SyncWorker(
                                 updateCachePayload = updateCachePayload,
                                 removedTagNames = removedTagNames,
                                 editedFields = editedFields,
-                                token = token
+                                token = settingsPreferenceDataSource.getToken()
                             )
                             Log.v("SyncWorker", "Sync completed successfully after session refresh")
                             Result.success()
