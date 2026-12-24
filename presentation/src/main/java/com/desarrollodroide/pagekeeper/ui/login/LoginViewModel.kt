@@ -67,6 +67,13 @@ class LoginViewModel(
                 password = password.value,
                 serverUrl = serverUrl.value,
             )
+                // Only the answer. The flow goes on with the stored user for as long as it is
+                // collected, and this view model outlives the session: the next one to end was
+                // taken for this login failing, and wiped the settings a second time.
+                .transformWhile { result ->
+                    emit(result)
+                    result is Result.Loading
+                }
                 .collect { result ->
                     when (result) {
                         is Result.Error -> {
