@@ -26,7 +26,6 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.after
 import org.mockito.kotlin.never
-import org.mockito.kotlin.timeout
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 
@@ -102,8 +101,9 @@ class SettingsViewModelLogoutTest {
             on { invoke(any(), any()) } doReturn flowOf(Result.Success("ok"))
         }
 
-        viewModel().logout()
-        testScheduler.advanceUntilIdle()
+        val vm = viewModel()
+        vm.logout()
+        awaitLogout(vm)
 
         verifyCachesCleared()
     }
@@ -120,8 +120,9 @@ class SettingsViewModelLogoutTest {
             )
         }
 
-        viewModel().logout()
-        testScheduler.advanceUntilIdle()
+        val vm = viewModel()
+        vm.logout()
+        awaitLogout(vm)
 
         verifyCachesCleared()
     }
@@ -137,14 +138,9 @@ class SettingsViewModelLogoutTest {
         verify(memoryCache, never()).clear()
     }
 
-    /**
-     * ImageLoader.clearCache switches to Dispatchers.IO, which the test scheduler does not drive,
-     * so advanceUntilIdle returns before the caches have actually been touched. Verifying straight
-     * afterwards made this pass or fail depending on which thread got there first.
-     */
     private fun verifyCachesCleared() {
-        verify(diskCache, timeout(TIMEOUT_MS)).clear()
-        verify(memoryCache, timeout(TIMEOUT_MS)).clear()
+        verify(diskCache).clear()
+        verify(memoryCache).clear()
     }
 
     private companion object {

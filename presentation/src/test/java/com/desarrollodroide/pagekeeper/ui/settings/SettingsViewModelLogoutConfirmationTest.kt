@@ -93,7 +93,7 @@ class SettingsViewModelLogoutConfirmationTest {
         val vm = viewModel()
 
         vm.confirmLogout()
-        testScheduler.advanceUntilIdle()
+        awaitLogout(vm)
 
         verify(networkLogger).clearLogs()
     }
@@ -107,7 +107,7 @@ class SettingsViewModelLogoutConfirmationTest {
         val vm = viewModel()
 
         vm.confirmLogout()
-        testScheduler.advanceUntilIdle()
+        awaitLogout(vm)
 
         verify(networkLogger).clearLogs()
     }
@@ -185,7 +185,7 @@ class SettingsViewModelLogoutConfirmationTest {
         val vm = viewModel()
 
         vm.confirmLogout()
-        testScheduler.advanceUntilIdle()
+        awaitLogout(vm)
 
         assertTrue(!vm.logoutUiState.value.error.isNullOrEmpty(), "no message, so the screen never leaves Settings")
     }
@@ -230,7 +230,7 @@ class SettingsViewModelLogoutConfirmationTest {
         vm.requestLogout()
         testScheduler.advanceUntilIdle()
         vm.confirmLogout()
-        testScheduler.advanceUntilIdle()
+        awaitLogout(vm)
 
         assertNull(vm.logoutConfirmation.value)
         verify(sendLogoutUseCase).invoke(any(), any())
