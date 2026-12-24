@@ -313,6 +313,38 @@ class BookmarksRepositoryTest {
         assertEquals(502, error.statusCode)
     }
 
+    /**
+     * Logging out empties the database, but a sync already running went on writing the pages it was
+     * still getting, and the next account to sign in found them in its library.
+     */
+    @Test
+    fun `a sync still running at logout writes nothing afterwards`() = runTest {
+        var requests = 0
+        `when`(apiService.getPagingBookmarks(anyString(), anyString())).thenAnswer {
+            // The second page is on its way when the user logs out.
+            if (++requests == 2) kotlinx.coroutines.runBlocking { bookmarksRepository.deleteAllLocalBookmarks() }
+            Response.success(pageWith97And98.copy(page = requests, maxPage = 3))
+        }
+
+        bookmarksRepository.syncAllBookmarks("session", "http://test.com").toList()
+
+        verify(bookmarksDao, times(1)).insertPageWithTags(anyList())
+        verify(bookmarksDao, never()).deleteBookmarksNotIn(anyList())
+        assertEquals(2, requests, "it went on asking for pages")
+    }
+
+    /** The pair: a sync started after the logout, by the next account, writes as usual. */
+    @Test
+    fun `a sync started after a logout writes its pages`() = runTest {
+        `when`(apiService.getPagingBookmarks(anyString(), anyString())).thenReturn(Response.success(pageWith97And98))
+        bookmarksRepository.deleteAllLocalBookmarks()
+
+        bookmarksRepository.syncAllBookmarks("session", "http://test.com").toList()
+
+        verify(bookmarksDao).insertPageWithTags(anyList())
+        verify(bookmarksDao).deleteBookmarksNotIn(anyList())
+    }
+
     /** On the first page nothing was pruned, but the refresh passed for one that had worked. */
     @Test
     fun `an http error on the first page is reported`() = runTest {

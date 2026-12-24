@@ -153,6 +153,24 @@ class FeedSyncTest {
         assertEquals("", vm.searchQuery.value)
     }
 
+    /**
+     * Only one sync runs at a time, so one the previous account left running kept the next
+     * account's first sync from starting at all.
+     */
+    @Test
+    fun `the next account's first sync starts although the previous one was still running`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.initializeIfNeeded()
+        testScheduler.advanceTimeBy(100)
+        assertEquals(1, syncCount)
+
+        vm.resetData()
+        vm.initializeIfNeeded()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(2, syncCount)
+    }
+
     /** The pair (R7): a refresh leaves the search as it is. */
     @Test
     fun `refreshing keeps the search`() = runTest(dispatcher) {

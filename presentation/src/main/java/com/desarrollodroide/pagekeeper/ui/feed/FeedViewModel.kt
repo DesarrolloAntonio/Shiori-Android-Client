@@ -477,6 +477,8 @@ class FeedViewModel(
 
     fun resetData() {
         isInitialized = false
+        // Left running, it kept the next account's first sync from starting: only one runs at a time.
+        syncJob?.cancel()
         _bookmarksUiState.idle(true)
         // This view model outlives a logout, so the next account opened the feed with the
         // previous one's search still typed in, and read "No bookmarks yet" over its library.

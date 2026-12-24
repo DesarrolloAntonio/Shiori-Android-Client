@@ -33,6 +33,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import retrofit2.Response
 import java.net.URLEncoder
 import java.time.LocalDateTime
@@ -48,6 +50,14 @@ class BookmarksRepositoryImpl(
 ) : BookmarksRepository {
 
     private val TAG = "BookmarksRepository"
+
+    /**
+     * Counts the times the local library has been wiped, so a sync can tell that the one it started
+     * writing is gone. The lock makes the check and the write one step: without it a page checked
+     * just before a logout could still land just after.
+     */
+    private val libraryLock = Mutex()
+    private var libraryWipes = 0
 
     override fun countBookmarks(
         tags: List<Tag>,
@@ -173,6 +183,12 @@ class BookmarksRepositoryImpl(
         // every bookmark in memory and wrote nothing until the last page arrived, so a large
         // library was held twice over and a failure on any page discarded all the work.
         val seenIds = mutableListOf<Int>()
+        val wipesAtStart = libraryLock.withLock { libraryWipes }
+        // Runs [write] unless the user has logged out since the sync started. These pages belong to
+        // that account, and the next one to sign in would find them in its library.
+        suspend fun writeIfStillSignedIn(write: suspend () -> Unit): Boolean = libraryLock.withLock {
+            (libraryWipes == wipesAtStart).also { if (it) write() }
+        }
         try {
             emit(SyncStatus.Started)
 
@@ -201,7 +217,13 @@ class BookmarksRepositoryImpl(
                 // uploads the row as stored, so writing the server's copy over it lost the edit.
                 // Read after the page arrives, so an edit saved during the request counts.
                 val waiting = syncWorks.bookmarkIdsWithPendingChanges()
-                bookmarksDao.insertPageWithTags(bookmarks.filter { it.id !in waiting })
+                val written = writeIfStillSignedIn {
+                    bookmarksDao.insertPageWithTags(bookmarks.filter { it.id !in waiting })
+                }
+                if (!written) {
+                    Log.d(TAG, "Logged out during the sync, stopping it")
+                    return@flow
+                }
                 seenIds.addAll(bookmarks.map { it.id })
 
                 hasNextPage = hasNextPage(bookmarksDto)
@@ -213,9 +235,12 @@ class BookmarksRepositoryImpl(
             // Prune only once every page has been accounted for. Deleting up front, as the old
             // code did, meant a failure mid-sync left the user with an empty cache.
             if (seenIds.isNotEmpty()) {
-                bookmarksDao.deleteBookmarksNotIn((seenIds + syncWorks.bookmarkIdsWithPendingChanges()).distinct())
-                bookmarksDao.deleteOrphanedTagCrossRefs()
-                bookmarkHtmlDao.deleteOrphanedHtml()
+                val keepIds = (seenIds + syncWorks.bookmarkIdsWithPendingChanges()).distinct()
+                writeIfStillSignedIn {
+                    bookmarksDao.deleteBookmarksNotIn(keepIds)
+                    bookmarksDao.deleteOrphanedTagCrossRefs()
+                    bookmarkHtmlDao.deleteOrphanedHtml()
+                }
             }
             Log.d(TAG, "Sync completed with ${seenIds.size} bookmarks")
             emit(SyncStatus.Completed(seenIds.size))
@@ -521,8 +546,11 @@ class BookmarksRepositoryImpl(
      * Tags and their cross references go too. Deleting only the bookmarks left the previous
      * account's tags in the database and fifteen cross references pointing at rows that no longer
      * existed, so the next person to sign in on that device inherited them.
+     *
+     * A sync still running stops writing from here on: see [syncAllBookmarks].
      */
-    override suspend fun deleteAllLocalBookmarks() {
+    override suspend fun deleteAllLocalBookmarks() = libraryLock.withLock {
+        libraryWipes++
         bookmarksDao.deleteAll()
         bookmarksDao.clearBookmarkTagCrossRefs()
         tagDao.deleteAllTags()
