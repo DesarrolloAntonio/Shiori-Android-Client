@@ -158,6 +158,15 @@ class SettingsPreferencesDataSourceImpl(
         }
     }
 
+    override suspend fun updateAccount(token: String, id: Int, owner: Boolean) {
+        protoDataStore.updateData { stored ->
+            if (stored.token != token) stored else stored.copy {
+                this.id = id
+                this.owner = owner
+            }
+        }
+    }
+
     override suspend fun updateServerUrl(url: String) {
         val oldUrl = getUrl()
         protoDataStore.updateData { protoSession ->

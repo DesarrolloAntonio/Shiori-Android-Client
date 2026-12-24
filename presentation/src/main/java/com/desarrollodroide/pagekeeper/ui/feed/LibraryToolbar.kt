@@ -128,13 +128,13 @@ internal val LocalToolbarScrollConnection = staticCompositionLocalOf<NestedScrol
 /**
  * What can be done to the picked bookmarks, in the place the library's tools float: add tags,
  * update their cache, delete them. Labelled, unlike the library's tools, because these act on
- * several bookmarks at once and a wrong guess costs more.
+ * several bookmarks at once and a wrong guess costs more. [onUpdate] is null when the account cannot.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SelectionToolbar(
     onAddTags: () -> Unit,
-    onUpdate: () -> Unit,
+    onUpdate: (() -> Unit)?,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -148,7 +148,9 @@ internal fun SelectionToolbar(
         ),
     ) {
         SelectionAction(icon = Icons.Outlined.Sell, label = "Add tags", onClick = onAddTags)
-        SelectionAction(icon = Icons.Outlined.CloudUpload, label = "Update", onClick = onUpdate)
+        if (onUpdate != null) {
+            SelectionAction(icon = Icons.Outlined.CloudUpload, label = "Update", onClick = onUpdate)
+        }
         SelectionAction(
             icon = Icons.Outlined.Delete,
             label = "Delete",

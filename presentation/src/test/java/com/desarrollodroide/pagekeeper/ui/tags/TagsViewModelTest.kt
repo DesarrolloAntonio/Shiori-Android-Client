@@ -26,7 +26,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 
-/** What the screen says when the server refuses a change to a tag. */
+/** What the server does not let this account do, and what it is too old to do at all. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TagsViewModelTest {
 
@@ -66,6 +66,24 @@ class TagsViewModelTest {
 
     private fun httpError(code: Int, body: String) =
         Result.Error<Nothing>(Result.ErrorType.HttpError(statusCode = code, message = body))
+
+    @Test
+    fun `deleting is not offered to an account that is not an administrator`() = runTest(dispatcher) {
+        preferences.stub { on { getUser() } doReturn flowOf(user(owner = false)) }
+
+        val vm = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(false, vm.canDeleteTags.value)
+    }
+
+    @Test
+    fun `deleting is offered to an administrator`() = runTest(dispatcher) {
+        val vm = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(true, vm.canDeleteTags.value)
+    }
 
     /** It showed "404 page not found", which is the older server's own page. */
     @Test

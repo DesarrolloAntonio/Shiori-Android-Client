@@ -130,6 +130,7 @@ fun FeedRoute(
         selectionActive = selectedBookmarks.isNotEmpty(),
         onClearSelection = { feedViewModel.clearSelection() },
     )
+    val canUpdateCache by feedViewModel.canUpdateCache.collectAsStateWithLifecycle()
     val showDeleteSelectedDialog = remember { mutableStateOf(false) }
     val showUpdateSelectedDialog = remember { mutableStateOf(false) }
     val showAddTagsDialog = remember { mutableStateOf(false) }
@@ -238,7 +239,11 @@ fun FeedRoute(
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                 SelectionToolbar(
                     onAddTags = { showAddTagsDialog.value = true },
-                    onUpdate = { showUpdateSelectedDialog.value = true },
+                    onUpdate = if (canUpdateCache) {
+                        { showUpdateSelectedDialog.value = true }
+                    } else {
+                        null
+                    },
                     onDelete = { showDeleteSelectedDialog.value = true },
                     modifier = Modifier.offset(y = -lift),
                 )

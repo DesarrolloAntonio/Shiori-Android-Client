@@ -15,6 +15,14 @@ class Account(
         serverUrl = "",
     )
 
+    /**
+     * Whether the server has said that this account is not an administrator's.
+     *
+     * Not the same as [owner] being false, which is also what a login stores when it could not read
+     * the account. Then there is no id either, and nothing is taken away from who may well be one.
+     */
+    val isKnownNotAdmin: Boolean get() = id > 0 && !owner
+
     companion object {
         val mock = Account(
             id = 1,

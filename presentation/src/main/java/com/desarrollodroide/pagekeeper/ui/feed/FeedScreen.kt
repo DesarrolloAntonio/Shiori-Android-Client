@@ -96,6 +96,8 @@ fun FeedScreen(
     val refreshingIds by feedViewModel.refreshingBookmarks.collectAsStateWithLifecycle()
     val settledIds by feedViewModel.settledEmptyBookmarks.collectAsStateWithLifecycle()
 
+    val canUpdateCache by feedViewModel.canUpdateCache.collectAsStateWithLifecycle()
+
     val actions = FeedActions(
         goToLogin = {
             goToLogin()
@@ -121,9 +123,13 @@ fun FeedScreen(
         onBookmarkEpub = { bookmark ->
             feedViewModel.downloadFile(bookmark)
         },
-        onClickSync = { bookmark ->
-            feedViewModel.bookmarkToUpdateCache.value = bookmark
-            feedViewModel.showSyncDialog.value = true
+        onClickSync = if (canUpdateCache) {
+            { bookmark ->
+                feedViewModel.bookmarkToUpdateCache.value = bookmark
+                feedViewModel.showSyncDialog.value = true
+            }
+        } else {
+            null
         },
         onRefreshBookmark = { bookmark ->
             feedViewModel.refreshBookmark(bookmark)
@@ -361,7 +367,8 @@ data class FeedActions(
     val onDeleteBookmark: (Bookmark) -> Unit,
     val onShareBookmark: (Bookmark) -> Unit,
     val onBookmarkEpub: (Bookmark) -> Unit,
-    val onClickSync: (Bookmark) -> Unit,
+    /** Null when the account cannot update, and then nothing offers it. */
+    val onClickSync: ((Bookmark) -> Unit)?,
     val onClearError: () -> Unit,
     val onToggleSelection: (Bookmark) -> Unit = {},
     /** Re-fetch one bookmark rather than the whole library; the pending banner's action. */

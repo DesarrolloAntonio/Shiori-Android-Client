@@ -126,6 +126,7 @@ fun TagsScreen(
 
     val tags by tagsViewModel.tags.collectAsStateWithLifecycle()
     val uiState by tagsViewModel.tagsUiState.collectAsStateWithLifecycle()
+    val canDelete by tagsViewModel.canDeleteTags.collectAsStateWithLifecycle()
     val actionError by tagsViewModel.actionError.collectAsStateWithLifecycle()
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -194,7 +195,8 @@ fun TagsScreen(
                 loadError = uiState.error,
                 onRetry = tagsViewModel::refresh,
                 onRename = { tagBeingEdited = it },
-                onDelete = { tagBeingDeleted = it },
+                // Null takes "Delete" out of the menus.
+                onDelete = if (canDelete) { tag -> tagBeingDeleted = tag } else null,
                 query = query,
                 sortByName = sortByName,
                 onSortChange = { sortByName = it },
@@ -444,7 +446,7 @@ internal fun BoxScope.TagsContent(
     loadError: String?,
     onRetry: () -> Unit,
     onRename: (Tag) -> Unit,
-    onDelete: (Tag) -> Unit,
+    onDelete: ((Tag) -> Unit)?,
     query: String = "",
     sortByName: Boolean = false,
     onSortChange: ((Boolean) -> Unit)? = null,
@@ -485,7 +487,7 @@ internal fun BoxScope.TagsContent(
 internal fun TagsList(
     tags: List<Tag>,
     onRename: (Tag) -> Unit,
-    onDelete: (Tag) -> Unit,
+    onDelete: ((Tag) -> Unit)?,
     modifier: Modifier = Modifier,
     query: String = "",
     sortByName: Boolean = false,
@@ -563,7 +565,7 @@ internal fun TagsList(
                         usage = if (sortByName) null else usageOf(entry.tag.nBookmarks, mostUsed),
                         onOpen = onOpen?.let { open -> { open(entry.tag) } },
                         onRename = { onRename(entry.tag) },
-                        onDelete = { onDelete(entry.tag) },
+                        onDelete = onDelete?.let { delete -> { delete(entry.tag) } },
                     )
                 }
             }
@@ -689,7 +691,7 @@ private fun TagRow(
     usage: Float?,
     onOpen: (() -> Unit)?,
     onRename: () -> Unit,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val colors = keyedColors(tag.name)
@@ -770,14 +772,16 @@ private fun TagRow(
                     },
                     leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
                 )
-                DropdownMenuItem(
-                    text = { Text("Delete") },
-                    onClick = {
-                        menuExpanded = false
-                        onDelete()
-                    },
-                    leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
-                )
+                if (onDelete != null) {
+                    DropdownMenuItem(
+                        text = { Text("Delete") },
+                        onClick = {
+                            menuExpanded = false
+                            onDelete()
+                        },
+                        leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+                    )
+                }
             }
         }
     }

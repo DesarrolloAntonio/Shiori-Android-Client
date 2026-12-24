@@ -19,6 +19,7 @@ import com.desarrollodroide.pagekeeper.ui.login.messageForUser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -43,6 +44,11 @@ class TagsViewModel(
     /** One-shot message for failures that should not blank the list, e.g. a rejected rename. */
     private val _actionError = MutableStateFlow<String?>(null)
     val actionError = _actionError.asStateFlow()
+
+    /** The server only deletes a tag for an administrator. Renaming is for everybody. */
+    val canDeleteTags = settingsPreferenceDataSource.getUser()
+        .map { !it.account.isKnownNotAdmin }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     init {
         refresh()

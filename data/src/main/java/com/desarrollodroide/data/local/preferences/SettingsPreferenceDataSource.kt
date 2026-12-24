@@ -37,6 +37,9 @@ interface SettingsPreferenceDataSource {
     suspend fun getSession(): String
     suspend fun updateAuthToken(token: String)
 
+    /** Stores the account's id and rights as just read, unless [token] is no longer the session. */
+    suspend fun updateAccount(token: String, id: Int, owner: Boolean)
+
     /**
      * Points the signed-in session at [url], keeping token, user and password. A remembered login
      * for the old address follows it, so the next sign-in doesn't offer the dead one.

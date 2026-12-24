@@ -186,7 +186,7 @@ fun FeedContent(
                             onClickShare = { getBookmark -> actions.onShareBookmark(getBookmark()) },
                             onClickBookmark = { getBookmark -> actions.onBookmarkSelect(getBookmark()) },
                             onClickEpub = { getBookmark -> actions.onBookmarkEpub(getBookmark()) },
-                            onClickSync = { getBookmark -> actions.onClickSync(getBookmark()) },
+                            onClickSync = actions.onClickSync?.let { update -> { getBookmark -> update(getBookmark()) } },
                             onClickRefresh = { getBookmark -> actions.onRefreshBookmark(getBookmark()) },
                             // While picking, a tap anywhere on a card picks it. Filtering here
                             // would take the ones already picked off the screen.

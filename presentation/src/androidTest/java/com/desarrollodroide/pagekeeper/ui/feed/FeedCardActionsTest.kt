@@ -1,6 +1,7 @@
 package com.desarrollodroide.pagekeeper.ui.feed
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.paging.PagingData
@@ -50,6 +51,7 @@ class FeedCardActionsTest {
         viewType: BookmarkViewType = BookmarkViewType.FULL,
         selectedIds: Set<Int> = emptySet(),
         settledIds: Set<Int> = emptySet(),
+        actions: FeedActions = this.actions,
     ) {
         val pages = flowOf(PagingData.from(listOf(bookmark)))
         rule.setContent {
@@ -115,5 +117,40 @@ class FeedCardActionsTest {
 
         rule.onNodeWithText("Kotlin docs").assertExists()
         rule.onNodeWithText("Pending server processing").assertDoesNotExist()
+    }
+
+    /** The server only updates for an administrator, so nobody else is offered it. */
+    @Test
+    fun aFullCardHasNoUpdateForAnAccountThatCannot() {
+        showFeed(tagged, actions = actions.copy(onClickSync = null))
+
+        rule.onNodeWithContentDescription("Edit").assertExists()
+        rule.onNodeWithContentDescription("Update").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCompactCardHasNoUpdateForAnAccountThatCannot() {
+        showFeed(tagged, viewType = BookmarkViewType.SMALL, actions = actions.copy(onClickSync = null))
+
+        rule.onNodeWithContentDescription("More actions").performClick()
+
+        rule.onNodeWithText("Edit").assertExists()
+        rule.onNodeWithText("Update").assertDoesNotExist()
+    }
+
+    /** The pair: with the right to it, it is there. */
+    @Test
+    fun aCardOffersUpdateToWhoCan() {
+        showFeed(tagged)
+
+        rule.onNodeWithContentDescription("Update").assertExists()
+    }
+
+    @Test
+    fun theSelectionHasNoUpdateForAnAccountThatCannot() {
+        rule.setContent { ShioriTheme { SelectionToolbar(onAddTags = {}, onUpdate = null, onDelete = {}) } }
+
+        rule.onNodeWithText("Add tags").assertExists()
+        rule.onNodeWithText("Update").assertDoesNotExist()
     }
 }

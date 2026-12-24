@@ -51,8 +51,9 @@ fun ButtonsView(
         if (bookmark.hasEbook) {
             add(CardAction("Epub", painterResource(id = R.drawable.ic_book)) { actions.onClickEpub(getBookmark) })
         }
-        if (!bookmark.id.isTimestampId()) {
-            add(CardAction("Update", rememberVectorPainter(Icons.Outlined.CloudUpload)) { actions.onClickSync(getBookmark) })
+        val onClickSync = actions.onClickSync
+        if (onClickSync != null && !bookmark.id.isTimestampId()) {
+            add(CardAction("Update", rememberVectorPainter(Icons.Outlined.CloudUpload)) { onClickSync(getBookmark) })
         }
         add(
             CardAction(

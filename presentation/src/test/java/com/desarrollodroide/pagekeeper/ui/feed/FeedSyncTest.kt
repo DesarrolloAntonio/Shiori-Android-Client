@@ -41,12 +41,14 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.check
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 
 /**
@@ -557,6 +559,52 @@ class FeedSyncTest {
         vm.resetData()
 
         assertEquals(emptyList<Bookmark>(), vm.selectedBookmarks.value)
+    }
+
+    private fun signedInAs(id: Int, owner: Boolean) = preferences.stub {
+        on { getUser() } doReturn flowOf(
+            User(
+                session = "session", token = "token",
+                account = Account(id = id, userName = "qa", password = "", owner = owner, serverUrl = "http://test.com"),
+            )
+        )
+    }
+
+    /** The server takes "Update" from an administrator only, and it ended in a "Failed" with no reason. */
+    @Test
+    fun `updating is not offered to an account that is not an administrator`() = runTest(dispatcher) {
+        signedInAs(id = 3, owner = false)
+
+        val vm = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(false, vm.canUpdateCache.value)
+    }
+
+    @Test
+    fun `updating is offered to an administrator, and when the account is not known`() = runTest(dispatcher) {
+        listOf(1 to true, -1 to false).forEach { (id, owner) ->
+            signedInAs(id, owner)
+            val vm = viewModel()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(true, vm.canUpdateCache.value, "id $id, owner $owner")
+        }
+    }
+
+    /** A card has no "Update" until it uploads, but the selection sent it, and it could only fail. */
+    @Test
+    fun `updating a selection leaves out what has not been uploaded`() = runTest(dispatcher) {
+        val vm = viewModel()
+        vm.toggleSelection(bookmark(5))
+        vm.toggleSelection(bookmark(1_789_385_079))
+
+        vm.updateCacheForSelected(keepOldTitle = true, updateArchive = false, updateEbook = false)
+        testScheduler.advanceUntilIdle()
+
+        verify(updateBookmarkCacheUseCase, times(1)).invoke(any(), any())
+        verify(updateBookmarkCacheUseCase).invoke(any(), check<Bookmark> { assertEquals(5, it.id) })
+        assertEquals("1 not uploaded yet, so it was not updated", vm.transientMessage.value)
     }
 
     /** Servers before 1.8.0 have no such route, and answer it with a page of their own. */

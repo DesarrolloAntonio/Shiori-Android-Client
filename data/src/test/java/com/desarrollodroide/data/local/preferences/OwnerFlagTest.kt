@@ -61,4 +61,24 @@ class OwnerFlagTest {
 
         assertEquals(false, store.data.first().owner)
     }
+
+    @Test
+    fun `the account read again replaces its rights`() = runTest {
+        val store = InMemoryDataStore(session(owner = false))
+
+        source(store).updateAccount(token = "token", id = 7, owner = true)
+
+        assertEquals(true, store.data.first().owner)
+        assertEquals(7, store.data.first().id)
+    }
+
+    /** The answer can land after a logout, or after another account has signed in. */
+    @Test
+    fun `an answer for another session changes nothing`() = runTest {
+        val store = InMemoryDataStore(session(owner = false))
+
+        source(store).updateAccount(token = "the one before", id = 7, owner = true)
+
+        assertEquals(session(owner = false), store.data.first())
+    }
 }

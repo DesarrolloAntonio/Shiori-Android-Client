@@ -120,7 +120,7 @@ fun SmallBookmarkView(
                 getBookmark = getBookmark,
                 actions = actions,
                 hasEbook = bookmark.hasEbook,
-                canSync = !bookmark.id.isTimestampId(),
+                onClickSync = actions.onClickSync.takeUnless { bookmark.id.isTimestampId() },
             )
         }
     }
@@ -131,7 +131,7 @@ private fun BookmarkOverflowMenu(
     getBookmark: GetBookmark,
     actions: BookmarkActions,
     hasEbook: Boolean,
-    canSync: Boolean,
+    onClickSync: ((GetBookmark) -> Unit)?,
 ) {
     val expanded = remember { mutableStateOf(false) }
     Column {
@@ -176,12 +176,12 @@ private fun BookmarkOverflowMenu(
                 },
                 leadingIcon = { Icon(Icons.Outlined.Share, contentDescription = null) }
             )
-            if (canSync) {
+            if (onClickSync != null) {
                 DropdownMenuItem(
                     text = { Text("Update") },
                     onClick = {
                         expanded.value = false
-                        actions.onClickSync(getBookmark)
+                        onClickSync(getBookmark)
                     },
                     leadingIcon = { Icon(Icons.Outlined.CloudUpload, contentDescription = null) }
                 )

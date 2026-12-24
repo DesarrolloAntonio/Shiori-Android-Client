@@ -184,4 +184,17 @@ class ActionMenuTest {
 
         assertEquals(Triple(true, false, true), reported)
     }
+
+    /** The server only deletes tags for an administrator. Renaming is for everybody. */
+    @Test
+    fun theTagMenuHasNoDeleteForAnAccountThatCannot() {
+        rule.setContent {
+            ShioriTheme { TagsList(tags = listOf(Tag(id = 1, name = "android")), onRename = {}, onDelete = null) }
+        }
+
+        rule.onNodeWithContentDescription("Actions for android").performClick()
+
+        rule.onNodeWithText("Rename").assertIsDisplayed()
+        rule.onNodeWithText("Delete").assertDoesNotExist()
+    }
 }

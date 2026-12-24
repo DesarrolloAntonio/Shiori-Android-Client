@@ -332,4 +332,32 @@ class AuthRepositoryImplTest {
 
         assertTrue(authRepository.checkSession("http://x", "tok", "shiori") is SessionCheck.Unreachable)
     }
+
+    /** Rights change on the server, and a login lasts for months: every start brings them up to date. */
+    @Test
+    fun `renewing the session reads the account again`() = runTest {
+        `when`(apiService.refreshToken(anyString(), anyString())).thenReturn(
+            Response.success(LoginResponseDTO(ok = true, message = LoginResponseMessageDTO(expires = null, session = null, token = "new"), error = null))
+        )
+        `when`(apiService.getMe(anyString(), anyString())).thenReturn(Response.success(account("qa")))
+
+        authRepository.refreshToken("http://test.com/", "old").toList()
+
+        verify(apiService).getMe(eq("http://test.com/api/v1/auth/me"), eq("Bearer new"))
+        verify(settingsPreferenceDataSource).updateAccount(token = "new", id = 1, owner = true)
+    }
+
+    /** The pair: an account that can't be read leaves what was known, and the session is renewed. */
+    @Test
+    fun `renewing the session without the account keeps what was known`() = runTest {
+        `when`(apiService.refreshToken(anyString(), anyString())).thenReturn(
+            Response.success(LoginResponseDTO(ok = true, message = LoginResponseMessageDTO(expires = null, session = null, token = "new"), error = null))
+        )
+        `when`(apiService.getMe(anyString(), anyString())).thenReturn(Response.error(500, "".toResponseBody()))
+
+        val results = authRepository.refreshToken("http://test.com/", "old").toList()
+
+        assertTrue(results.last() is Result.Success)
+        verify(settingsPreferenceDataSource, never()).updateAccount(anyString(), anyInt(), anyBoolean())
+    }
 }

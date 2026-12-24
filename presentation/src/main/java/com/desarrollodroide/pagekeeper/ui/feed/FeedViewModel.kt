@@ -137,6 +137,11 @@ class FeedViewModel(
         .distinctUntilChanged()
     private var isInitialized = false
 
+    /** The server only updates a bookmark's copy for an administrator. */
+    val canUpdateCache: StateFlow<Boolean> = settingsPreferenceDataSource.getUser()
+        .map { !it.account.isKnownNotAdmin }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
     val useTwoPaneLayout: StateFlow<Boolean> = settingsPreferenceDataSource.useTwoPaneLayoutFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
@@ -673,9 +678,17 @@ class FeedViewModel(
         updateArchive: Boolean,
         updateEbook: Boolean,
     ) {
-        val selected = _selectedBookmarks.value
+        // The server does not know a temporary id, which is why a card has no "Update" until then.
+        val (waiting, uploaded) = _selectedBookmarks.value.partition { it.isTemporaryId }
         clearSelection()
-        selected.forEach { bookmark ->
+        if (waiting.isNotEmpty()) {
+            _transientMessage.value = if (waiting.size == 1) {
+                "1 not uploaded yet, so it was not updated"
+            } else {
+                "${waiting.size} not uploaded yet, so they were not updated"
+            }
+        }
+        uploaded.forEach { bookmark ->
             viewModelScope.launch {
                 updateBookmarkCacheUseCase.invoke(
                     bookmark = bookmark,

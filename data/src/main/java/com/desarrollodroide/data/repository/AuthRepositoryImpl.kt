@@ -6,11 +6,13 @@ import com.desarrollodroide.data.extensions.toJson
 import com.desarrollodroide.data.local.preferences.SettingsPreferenceDataSource
 import com.desarrollodroide.data.mapper.*
 import com.desarrollodroide.model.User
+import com.desarrollodroide.network.model.AccountDTO
 import com.desarrollodroide.network.model.LoginRequestPayload
 import com.desarrollodroide.network.model.LoginResponseDTO
 import com.desarrollodroide.network.retrofit.NetworkBoundResource
 import com.desarrollodroide.network.retrofit.NetworkNoCacheResource
 import com.desarrollodroide.network.retrofit.RetrofitNetwork
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.google.gson.stream.MalformedJsonException
@@ -77,6 +79,14 @@ class AuthRepositoryImpl(
                 throw IllegalStateException("Refresh response did not contain a token")
             }
             settingsPreferenceDataSource.updateAuthToken(newToken)
+            // A login lasts for months, and the account can gain or lose its rights meanwhile.
+            readAccount(serverUrl, newToken)?.let { account ->
+                settingsPreferenceDataSource.updateAccount(
+                    token = newToken,
+                    id = account.id ?: -1,
+                    owner = account.isOwner ?: false,
+                )
+            }
             emit(newToken)
         }
 
@@ -93,12 +103,7 @@ class AuthRepositoryImpl(
             val session = response.toProtoEntity(username)
             // The v1 login answers only a token, so the account's id and owner flag come from
             // /auth/me. A failure there is not a failed login: the session is saved without them.
-            val account = runCatching {
-                apiService.getMe(
-                    url = "${serverUrl.removeTrailingSlash()}/api/v1/auth/me",
-                    authorization = "Bearer ${session.token}",
-                ).takeIf { it.isSuccessful }?.body()?.message
-            }.getOrNull()
+            val account = readAccount(serverUrl, session.token)
             settingsPreferenceDataSource.saveUser(
                 password = password,
                 session = if (account == null) session else session.toBuilder()
@@ -121,6 +126,18 @@ class AuthRepositoryImpl(
         override fun shouldFetch(data: User?) = true
 
     }.asFlow().flowOn(Dispatchers.IO)
+
+    /** The account behind [token], or null if the server does not say. */
+    private suspend fun readAccount(serverUrl: String, token: String): AccountDTO? = try {
+        apiService.getMe(
+            url = "${serverUrl.removeTrailingSlash()}/api/v1/auth/me",
+            authorization = "Bearer $token",
+        ).takeIf { it.isSuccessful }?.body()?.message
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
 
     override suspend fun checkSession(
         serverUrl: String,

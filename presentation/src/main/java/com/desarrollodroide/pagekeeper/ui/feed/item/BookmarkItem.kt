@@ -42,7 +42,8 @@ data class BookmarkActions(
     val onClickCategory: (Tag) -> Unit,
     val onClickBookmark: (GetBookmark) -> Unit,
     val onClickEpub: (GetBookmark) -> Unit,
-    val onClickSync: (GetBookmark) -> Unit,
+    /** Null when the account cannot update, and then the card does not offer it. */
+    val onClickSync: ((GetBookmark) -> Unit)?,
     val onToggleSelection: (Int) -> Unit = {},
     /** Re-fetch just this bookmark; what the pending banner offers. */
     val onClickRefresh: (GetBookmark) -> Unit = {},
