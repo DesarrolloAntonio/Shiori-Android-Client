@@ -124,7 +124,9 @@ fun BookmarkItem(
                 serverURL = serverURL,
                 xSessionId = xSessionId,
                 token = token,
-                actions = actions
+                actions = actions,
+                isRefreshing = isRefreshing,
+                hasSettledEmpty = hasSettledEmpty,
             )
         }
         // While picking, every card carries a check on its picture's corner: filled when picked,

@@ -36,21 +36,27 @@ class FeedCardActionsTest {
         onClickSync = {},
         onClearError = {},
         onToggleSelection = { log += "select ${it.id}" },
+        onRefreshBookmark = { log += "check ${it.id}" },
         onClickTag = { log += "tag ${it.name}" },
     )
 
     private val tagged = Bookmark.mock().copy(id = 42, title = "Kotlin docs", tags = listOf(Tag(id = 7, name = "kotlin")))
 
+    /** On the server, with nothing scraped: a dead link, a pdf. */
+    private val unscraped = tagged.copy(excerpt = "", imageURL = "", hasContent = false, tags = emptyList())
+
     private fun showFeed(
         bookmark: Bookmark,
+        viewType: BookmarkViewType = BookmarkViewType.FULL,
         selectedIds: Set<Int> = emptySet(),
+        settledIds: Set<Int> = emptySet(),
     ) {
         val pages = flowOf(PagingData.from(listOf(bookmark)))
         rule.setContent {
             ShioriTheme {
                 FeedView(
                     actions = actions,
-                    viewType = BookmarkViewType.FULL,
+                    viewType = viewType,
                     serverURL = "",
                     xSessionId = "",
                     token = "",
@@ -58,6 +64,7 @@ class FeedCardActionsTest {
                     tagToHide = null,
                     showOnlyHiddenTag = false,
                     selectedIds = selectedIds,
+                    settledIds = settledIds,
                 )
             }
         }
@@ -90,5 +97,23 @@ class FeedCardActionsTest {
         rule.onNodeWithText("typed").performClick()
 
         assertEquals(emptyList<String>(), log.filter { it.startsWith("tag") })
+    }
+
+    @Test
+    fun aCompactCardOffersCheck() {
+        showFeed(unscraped, viewType = BookmarkViewType.SMALL)
+
+        rule.onNodeWithText("Check").performClick()
+
+        assertEquals(listOf("check 42"), log)
+    }
+
+    /** Once asked, and the server had nothing, the banner has nothing left to say. */
+    @Test
+    fun aCompactCardStopsSayingItIsPendingOnceChecked() {
+        showFeed(unscraped, viewType = BookmarkViewType.SMALL, settledIds = setOf(42))
+
+        rule.onNodeWithText("Kotlin docs").assertExists()
+        rule.onNodeWithText("Pending server processing").assertDoesNotExist()
     }
 }

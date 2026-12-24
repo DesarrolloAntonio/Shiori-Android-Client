@@ -52,7 +52,9 @@ fun SmallBookmarkView(
     serverURL: String,
     xSessionId: String,
     token: String,
-    actions: BookmarkActions
+    actions: BookmarkActions,
+    isRefreshing: Boolean = false,
+    hasSettledEmpty: Boolean = false,
 ) {
     // Read on every recomposition, not remembered; see FullBookmarkView.
     val bookmark = getBookmark()
@@ -60,8 +62,12 @@ fun SmallBookmarkView(
     val isRtl = bookmark.title.isRTLText() || bookmark.excerpt.isRTLText()
 
     Column {
-        if (bookmark.isPendingServerProcessing) {
-            PendingSyncBanner()
+        // The same rule as the full card: once asked, and the server had nothing, it is not pending.
+        if (bookmark.isPendingServerProcessing && !hasSettledEmpty) {
+            PendingSyncBanner(
+                onRefresh = { actions.onClickRefresh(getBookmark) },
+                isRefreshing = isRefreshing,
+            )
         }
         Row(
             modifier = Modifier
