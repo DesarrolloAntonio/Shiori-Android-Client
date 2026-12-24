@@ -225,11 +225,7 @@ fun BookmarkEditorView(
                         // A check once the link looks fetchable, so the field confirms as well as
                         // complains.
                         trailingIcon = if (url.isNotBlank() && canSave) Icons.Filled.CheckCircle else null,
-                        supportingText = if (url.isNotBlank() && !canSave) {
-                            "That does not look like a link"
-                        } else {
-                            "https:// is added if you leave it out"
-                        },
+                        supportingText = bookmarkUrlProblem(url) ?: "https:// is added if you leave it out",
                         // Without these the keyboard capitalises and autocorrects: typing
                         // google.es actually sent Google.es.
                         keyboardOptions = KeyboardOptions(

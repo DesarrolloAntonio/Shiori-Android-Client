@@ -143,4 +143,29 @@ class BookmarkUrlTest {
     private companion object {
         const val URL = "https://example.com/article"
     }
+
+    /** A server on the user's own network often has a one word name, and Shiori may well reach it. */
+    @Test
+    fun `an address without a dot is accepted when its scheme is typed`() {
+        assertTrue(isPlausibleBookmarkUrl("http://nas/wiki"))
+        assertTrue(isPlausibleBookmarkUrl("https://localhost:8080/"))
+        assertTrue(isPlausibleBookmarkUrl("http://[::1]:8080/doc"))
+    }
+
+    /** The pair: a scheme on its own is not an address, and neither is a scheme over a paragraph. */
+    @Test
+    fun `a scheme does not make anything a link`() {
+        assertFalse(isPlausibleBookmarkUrl("http://"))
+        assertFalse(isPlausibleBookmarkUrl("http://:8080/"))
+        assertFalse(isPlausibleBookmarkUrl("http:///path"))
+        assertFalse(isPlausibleBookmarkUrl("http://not a url"))
+    }
+
+    @Test
+    fun `a single word is told how to be taken as an address`() {
+        assertEquals("On your own network? Type http:// before it", bookmarkUrlProblem("nas"))
+        assertEquals("That does not look like a link", bookmarkUrlProblem("not a url at all"))
+        assertEquals(null, bookmarkUrlProblem("http://nas"))
+        assertEquals(null, bookmarkUrlProblem(""))
+    }
 }

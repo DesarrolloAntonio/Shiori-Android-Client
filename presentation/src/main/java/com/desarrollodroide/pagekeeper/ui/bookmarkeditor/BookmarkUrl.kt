@@ -25,6 +25,9 @@ fun normalizeBookmarkUrl(input: String): String {
  *
  * Deliberately shallow. The point is to catch the empty box and the pasted paragraph, not to
  * adjudicate what a valid url is; the server is the authority on that.
+ *
+ * A word on its own is not taken for a link, but behind a typed http:// it is: `http://nas/` is how
+ * a server on the user's own network is often called.
  */
 fun isPlausibleBookmarkUrl(input: String): Boolean {
     val normalized = normalizeBookmarkUrl(input)
@@ -34,7 +37,15 @@ fun isPlausibleBookmarkUrl(input: String): Boolean {
         .substringAfter("://", "")
         .substringBefore('/')
         .substringBefore('?')
-    return host.isNotEmpty() && host.contains('.') && !host.startsWith('.') && !host.endsWith('.')
+    if (host.isEmpty() || host.startsWith('.') || host.startsWith(':') || host.endsWith('.')) return false
+    return host.contains('.') || HTTP_SCHEME.containsMatchIn(input.trim())
+}
+
+/** What to tell the user about an address the form won't take, or null if it is fine or empty. */
+fun bookmarkUrlProblem(input: String): String? = when {
+    input.isBlank() || isPlausibleBookmarkUrl(input) -> null
+    isPlausibleBookmarkUrl("http://${input.trim()}") -> "On your own network? Type http:// before it"
+    else -> "That does not look like a link"
 }
 
 /**
@@ -70,3 +81,4 @@ private val HTTP_LINK = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
 private val WHITESPACE = Regex("""\s+""")
 
 private val SCHEME = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://")
+private val HTTP_SCHEME = Regex("^https?://", RegexOption.IGNORE_CASE)
