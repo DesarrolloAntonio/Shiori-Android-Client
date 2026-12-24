@@ -6,6 +6,8 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
+import com.desarrollodroide.data.local.room.entity.BookmarkEntity
 import com.desarrollodroide.data.local.room.entity.TagEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -36,11 +38,54 @@ interface TagDao {
         insertAllTags(tags)
     }
 
+    /**
+     * Deletes a tag, and takes it off the bookmarks that carry it.
+     *
+     * Each bookmark keeps its own copy of its tags, which the card draws and an edit uploads by
+     * name. Left there, the next edit of such a bookmark created the tag again on the server.
+     */
+    @Transaction
+    suspend fun deleteTagById(tagId: Int) {
+        deleteTagRow(tagId)
+        deleteCrossRefsOfTag(tagId)
+        updateBookmarks(
+            bookmarksCarrying(tagId).map { row -> row.copy(tags = row.tags.filterNot { it.id == tagId }) }
+        )
+    }
+
+    /** Renames a tag, on the bookmarks that carry it too: see [deleteTagById]. */
+    @Transaction
+    suspend fun renameTag(tagId: Int, name: String) {
+        renameTagRow(tagId, name)
+        updateBookmarks(
+            bookmarksCarrying(tagId).map { row ->
+                row.copy(tags = row.tags.map { if (it.id == tagId) it.copy(name = name) else it })
+            }
+        )
+    }
+
+    /**
+     * Read from the bookmarks' own copy and not through the cross references, which a bookmark
+     * added on this device does not have until the next full sync.
+     */
+    private suspend fun bookmarksCarrying(tagId: Int): List<BookmarkEntity> =
+        bookmarksMentioningTagId(tagId).filter { row -> row.tags.any { it.id == tagId } }
+
+    /** The tags are stored as JSON, so this is a first cut: looking for 1 also finds 12. */
+    @Query("""SELECT * FROM bookmarks WHERE tags LIKE '%"id":' || :tagId || '%'""")
+    suspend fun bookmarksMentioningTagId(tagId: Int): List<BookmarkEntity>
+
+    @Update
+    suspend fun updateBookmarks(bookmarks: List<BookmarkEntity>)
+
     @Query("DELETE FROM tags WHERE id = :tagId")
-    suspend fun deleteTagById(tagId: Int)
+    suspend fun deleteTagRow(tagId: Int)
+
+    @Query("DELETE FROM bookmark_tag_cross_ref WHERE tagId = :tagId")
+    suspend fun deleteCrossRefsOfTag(tagId: Int)
 
     @Query("UPDATE tags SET name = :name WHERE id = :tagId")
-    suspend fun renameTag(tagId: Int, name: String)
+    suspend fun renameTagRow(tagId: Int, name: String)
 
     @Transaction
     @Query("""
