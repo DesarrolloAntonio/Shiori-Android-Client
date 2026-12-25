@@ -2,10 +2,9 @@ package com.desarrollodroide.data.helpers
 
 import android.util.Log
 import com.desarrollodroide.data.local.preferences.SettingsPreferenceDataSource
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -15,7 +14,6 @@ class CrashHandlerImpl(
 ) : Thread.UncaughtExceptionHandler, CrashHandler {
 
     private val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
-    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun initialize() {
         Thread.setDefaultUncaughtExceptionHandler(this)
@@ -36,24 +34,21 @@ class CrashHandlerImpl(
                 appendLine(stackTrace)
             }
 
-            Log.d("CrashHandler", "Saving crash: $crashLog")
-
-            coroutineScope.launch {
-                try {
-                    settingsPreferenceDataSource.setLastCrashLog(crashLog)
-                    Log.d("CrashHandler", "Crash saved successfully")
-
-                    // Verificar inmediatamente que se guardó
-                    val saved = settingsPreferenceDataSource.getLastCrashLog()
-                    Log.d("CrashHandler", "Verified saved crash: $saved")
-                } catch (e: Exception) {
-                    Log.e("CrashHandler", "Error saving crash", e)
-                }
+            // Waited for: the previous handler ends the process as soon as it is called, and a write
+            // left to another thread was usually lost. Not for ever, or a stuck disk would freeze the
+            // app instead of closing it.
+            runBlocking(Dispatchers.IO) {
+                withTimeout(SAVE_TIMEOUT_MS) { settingsPreferenceDataSource.setLastCrashLog(crashLog) }
             }
-        } catch (e: Exception) {
-            Log.e("CrashHandler", "Error in uncaughtException", e)
+        } catch (e: Throwable) {
+            // Whatever happens here, the crash itself has to go on to the previous handler.
+            Log.e("CrashHandler", "Error saving crash", e)
         }
 
         previousHandler?.uncaughtException(thread, throwable)
+    }
+
+    private companion object {
+        const val SAVE_TIMEOUT_MS = 2_000L
     }
 }
