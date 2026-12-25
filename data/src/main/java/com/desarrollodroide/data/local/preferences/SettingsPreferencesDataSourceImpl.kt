@@ -59,7 +59,9 @@ class SettingsPreferencesDataSourceImpl(
     override fun getUser(): Flow<User> {
         return protoDataStore.data
             .catch {
-                Log.v("Error!!!", it.message.toString())
+                // Empty rather than nothing: everything that asks for the user waits for one answer.
+                Log.e("SettingsPreferences", "Could not read the user", it)
+                emit(UserPreferences.getDefaultInstance())
             }
             .map { preference ->
                 User(
@@ -110,7 +112,8 @@ class SettingsPreferencesDataSourceImpl(
     override fun getRememberUser(): Flow<Account> {
         return rememberUserProtoDataStore.data
             .catch {
-                Log.v("Error!!!", it.message.toString())
+                Log.e("SettingsPreferences", "Could not read the remembered user", it)
+                emit(RememberUserPreferences.getDefaultInstance())
             }
             .map { preference ->
                 Account(

@@ -1,7 +1,6 @@
 package com.desarrollodroide.data.di
 
 import android.content.Context
-import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
@@ -14,6 +13,7 @@ import com.desarrollodroide.data.local.datastore.HideTagSerializer
 import com.desarrollodroide.data.local.datastore.RememberUserPreferencesSerializer
 import com.desarrollodroide.data.local.datastore.SystemPreferencesSerializer
 import com.desarrollodroide.data.local.datastore.UserPreferencesSerializer
+import com.desarrollodroide.data.local.datastore.createProtoDataStore
 import com.desarrollodroide.data.local.preferences.SettingsPreferenceDataSource
 import com.desarrollodroide.data.local.preferences.SettingsPreferencesDataSourceImpl
 import com.desarrollodroide.data.repository.BookmarksRepository
@@ -55,35 +55,19 @@ fun dataModule() = module {
     }
 
     single(protoDataStoreQualifier) {
-        DataStoreFactory.create(
-            serializer = UserPreferencesSerializer,
-            produceFile = { androidContext().preferencesDataStoreFile("objects_data")},
-            corruptionHandler = null,
-        )
+        createProtoDataStore(UserPreferencesSerializer) { androidContext().preferencesDataStoreFile("objects_data") }
     }
 
     single(protoRememberUserDataStoreQualifier) {
-        DataStoreFactory.create(
-            serializer = RememberUserPreferencesSerializer,
-            produceFile = { androidContext().preferencesDataStoreFile("remember_user_data")},
-            corruptionHandler = null,
-        )
+        createProtoDataStore(RememberUserPreferencesSerializer) { androidContext().preferencesDataStoreFile("remember_user_data") }
     }
 
     single(protoHideTagDataStoreQualifier) {
-        DataStoreFactory.create(
-            serializer = HideTagSerializer,
-            produceFile = { androidContext().preferencesDataStoreFile("hide_tag_data")},
-            corruptionHandler = null,
-        )
+        createProtoDataStore(HideTagSerializer) { androidContext().preferencesDataStoreFile("hide_tag_data") }
     }
 
     single(protoSystemDataStoreQualifier) {
-        DataStoreFactory.create(
-            serializer = SystemPreferencesSerializer,
-            produceFile = { androidContext().preferencesDataStoreFile("system_data")},
-            corruptionHandler = null,
-        )
+        createProtoDataStore(SystemPreferencesSerializer) { androidContext().preferencesDataStoreFile("system_data") }
     }
 
     single { SettingsPreferencesDataSourceImpl(
