@@ -90,6 +90,10 @@ import com.desarrollodroide.pagekeeper.ui.settings.SettingsRows
 import com.desarrollodroide.pagekeeper.ui.settings.SwitchOption
 import com.desarrollodroide.pagekeeper.ui.theme.keyedColors
 
+/** By name: a bookmark's own tags carry no count, so they never equal the ones in the list. */
+internal fun suggestedTags(available: List<Tag>, assigned: List<Tag>): List<Tag> =
+    available.filter { tag -> assigned.none { it.name.equals(tag.name, ignoreCase = true) } }
+
 enum class BookmarkEditorType { ADD, ADD_MANUALLY, EDIT }
 
 /**
@@ -371,7 +375,7 @@ fun BookmarkEditorView(
                     )
                 }
 
-                val suggestions = availableTags.value.filter { it !in assignedTags.value }
+                val suggestions = suggestedTags(availableTags.value, assignedTags.value)
                 if (suggestions.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
