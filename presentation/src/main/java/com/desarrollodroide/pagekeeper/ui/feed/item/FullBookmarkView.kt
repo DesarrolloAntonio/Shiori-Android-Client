@@ -35,7 +35,6 @@ import com.desarrollodroide.pagekeeper.ui.components.LocalFeedInListPane
 fun FullBookmarkView(
     getBookmark: GetBookmark,
     serverURL: String,
-    xSessionId: String,
     token: String,
     actions: BookmarkActions,
     isRefreshing: Boolean = false,
@@ -79,7 +78,6 @@ fun FullBookmarkView(
             } else {
                 BookmarkImageView(
                     imageUrl = imageUrl,
-                    xSessionId = xSessionId,
                     token = token,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,

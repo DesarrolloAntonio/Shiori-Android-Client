@@ -1,7 +1,6 @@
 package com.desarrollodroide.data.local.room.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -48,9 +47,6 @@ interface TagDao {
         WHERE bt.tagId = :tagId
     """)
     suspend fun countBookmarksWithTag(tagId: Int): Int
-
-    @Delete
-    suspend fun deleteTag(tag: TagEntity)
 
     @Query("DELETE FROM tags")
     suspend fun deleteAllTags()

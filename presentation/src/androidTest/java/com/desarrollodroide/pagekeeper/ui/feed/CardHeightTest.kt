@@ -89,7 +89,6 @@ class CardHeightTest {
                             BookmarkItem(
                                 getBookmark = { bookmark },
                                 serverURL = "http://test",
-                                xSessionId = "",
                                 token = "",
                                 viewType = BookmarkViewType.FULL,
                                 actions = noActions,
@@ -136,7 +135,6 @@ class CardHeightTest {
                     BookmarkItem(
                         getBookmark = { withImage },
                         serverURL = "http://test",
-                        xSessionId = "",
                         token = "",
                         viewType = BookmarkViewType.FULL,
                         actions = noActions,
@@ -178,7 +176,6 @@ class CardHeightTest {
                             BookmarkItem(
                                 getBookmark = { bookmark },
                                 serverURL = "http://test",
-                                xSessionId = "",
                                 token = "",
                                 viewType = BookmarkViewType.FULL,
                                 actions = noActions,

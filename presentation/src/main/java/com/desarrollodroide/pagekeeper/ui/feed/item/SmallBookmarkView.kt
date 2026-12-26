@@ -50,7 +50,6 @@ private val ThumbnailShape = RoundedCornerShape(20.dp)
 fun SmallBookmarkView(
     getBookmark: GetBookmark,
     serverURL: String,
-    xSessionId: String,
     token: String,
     actions: BookmarkActions,
     isRefreshing: Boolean = false,
@@ -80,7 +79,6 @@ fun SmallBookmarkView(
             if (bookmark.imageURL.isNotEmpty()) {
                 BookmarkImageView(
                     imageUrl = imageUrl,
-                    xSessionId = xSessionId,
                     token = token,
                     modifier = Modifier
                         .size(ThumbnailSize)

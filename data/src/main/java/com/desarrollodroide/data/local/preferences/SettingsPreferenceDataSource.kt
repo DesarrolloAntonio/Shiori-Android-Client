@@ -25,7 +25,6 @@ interface SettingsPreferenceDataSource {
         serverUrl: String,
         password: String,
     )
-    val rememberUserDataStream: Flow<Account>
     fun getRememberUser(): Flow<Account>
     suspend fun saveRememberUser(
         url: String,
@@ -56,17 +55,12 @@ interface SettingsPreferenceDataSource {
     suspend fun setCompactView(isCompactView: Boolean)
     suspend fun setUseTwoPaneLayout(useTwoPane: Boolean)
     suspend fun setAutoAddBookmark(isAutoAddBookmark: Boolean)
-    suspend fun getCategoriesVisible(): Boolean
-    suspend fun setCategoriesVisible(isCategoriesVisible: Boolean)
     suspend fun setSelectedCategories(categories: List<String>)
     fun getUseDynamicColors(): Boolean
     fun setUseDynamicColors(newValue: Boolean)
     suspend fun setHideTag(tag: Tag?)
     suspend fun addSelectedCategory(tag: Tag)
     suspend fun removeSelectedCategory(tag: Tag)
-    suspend fun getLastSyncTimestamp(): Long
-    suspend fun setLastSyncTimestamp(timestamp: Long)
-    suspend fun setCurrentTimeStamp()
     suspend fun getServerVersion(): String
     suspend fun setServerVersion(version: String)
     suspend fun getLastCrashLog(): String

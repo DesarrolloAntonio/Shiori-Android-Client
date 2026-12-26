@@ -10,16 +10,7 @@ data class AccountDTO(
     @SerializedName("username")
     val userName: String? = null,
 
-    @SerializedName("password")
-    val password: String? = null,
-
     @SerializedName("owner")
     val isOwner: Boolean? = null,
-
-    @SerializedName("oldPassword")
-    val oldPassword: String? = null,
-
-    @SerializedName("newPassword")
-    val newPassword: String? = null,
 
 )

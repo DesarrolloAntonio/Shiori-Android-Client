@@ -3,7 +3,6 @@ package com.desarrollodroide.pagekeeper.ui.readablecontent
 import com.desarrollodroide.data.helpers.ThemeMode
 import com.desarrollodroide.data.local.preferences.SettingsPreferenceDataSource
 import com.desarrollodroide.data.local.room.dao.BookmarkHtmlDao
-import com.desarrollodroide.data.local.room.dao.BookmarksDao
 import com.desarrollodroide.domain.usecase.GetBookmarkReadableContentUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -89,7 +88,6 @@ class ReadableContentServerUrlTest {
     private fun viewModel() = ReadableContentViewModel(
         settingsPreferenceDataSource = preferences,
         getBookmarkReadableContentUseCase = useCase,
-        bookmarksDao = mock<BookmarksDao>(),
         bookmarkHtmlDao = mock<BookmarkHtmlDao>(),
     )
 

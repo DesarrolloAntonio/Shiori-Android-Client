@@ -64,7 +64,6 @@ class ListPaneCardTest {
                     BookmarkItem(
                         getBookmark = { bookmark },
                         serverURL = "http://test",
-                        xSessionId = "",
                         token = "",
                         viewType = BookmarkViewType.FULL,
                         actions = noActions,

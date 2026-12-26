@@ -1,6 +1,5 @@
 package com.desarrollodroide.network.retrofit
 
-import com.desarrollodroide.network.model.BookmarkDTO
 import com.desarrollodroide.network.model.BookmarkResponseDTO
 import com.desarrollodroide.network.model.SingleBookmarkResponseDTO
 import com.desarrollodroide.network.model.SingleTagDTO
@@ -9,18 +8,11 @@ import com.desarrollodroide.network.model.BookmarksDTO
 import com.desarrollodroide.network.model.LivenessResponseDTO
 import com.desarrollodroide.network.model.LoginResponseDTO
 import com.desarrollodroide.network.model.ReadableContentResponseDTO
-import com.desarrollodroide.network.model.TagDTO
 import com.desarrollodroide.network.model.TagsDTO
 import retrofit2.Response
 import retrofit2.http.*
 
 interface RetrofitNetwork {
-
-    @GET()
-    suspend fun getBookmarks(
-        @Header("X-Session-Id") xSessionId: String,
-        @Url url: String
-    ): Response<BookmarksDTO>
 
     @GET()
     suspend fun getPagingBookmarks(
@@ -78,18 +70,6 @@ interface RetrofitNetwork {
         @Body body: String
     ): Response<SingleBookmarkResponseDTO>
 
-    @Headers("Content-Type: application/json")
-    @PUT()
-    suspend fun updateBookmarksCache(
-        @Url url: String,
-        @Header("X-Session-Id") xSessionId: String,
-        @Body body: String
-    ): Response<List<BookmarkDTO>>
-
-    /**
-     * Adds tags to several bookmarks at once. Body is {"ids":[..],"tags":[{"name":".."}]} and the
-     * response is the updated bookmarks, the same shape the cache endpoint returns.
-     */
     /**
      * Takes one tag off one bookmark. The bulk route can't remove a bookmark's last tag: it
      * refuses an empty tag_ids with a 400.
@@ -102,6 +82,10 @@ interface RetrofitNetwork {
         @Body body: String
     ): Response<Unit>
 
+    /**
+     * Adds tags to several bookmarks at once. Body is {"bookmark_ids":[..],"tag_ids":[..]} and the
+     * response is the updated bookmarks, the same shape the cache endpoint returns.
+     */
     @Headers("Content-Type: application/json")
     @PUT()
     suspend fun addTagsToBookmarks(
@@ -124,13 +108,6 @@ interface RetrofitNetwork {
         @Url url: String,
         @Header("Authorization") authorization: String,
     ): Response<TagsDTO>
-
-    // Rename tag
-    @PUT("/api/tags")
-    suspend fun renameTag(
-        @Header("X-Session-Id") xSessionId: String,
-        @Body tag: TagDTO
-    ): Response<TagDTO>
 
     @Headers("Content-Type: application/json")
     @POST

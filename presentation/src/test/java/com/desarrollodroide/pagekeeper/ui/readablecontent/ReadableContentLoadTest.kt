@@ -75,7 +75,6 @@ class ReadableContentLoadTest {
     private fun viewModel() = ReadableContentViewModel(
         settingsPreferenceDataSource = preferences,
         getBookmarkReadableContentUseCase = useCase,
-        bookmarksDao = mock(),
         bookmarkHtmlDao = htmlDao,
     )
 

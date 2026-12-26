@@ -12,9 +12,6 @@ interface BookmarkHtmlDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdate(bookmarkHtml: BookmarkHtmlEntity)
 
-    @Query("SELECT readableContentHtml FROM bookmark_html WHERE id = :bookmarkId")
-    suspend fun getHtmlContent(bookmarkId: Int): String?
-
     @Query("SELECT * FROM bookmark_html WHERE id = :bookmarkId")
     suspend fun getBookmarkHtml(bookmarkId: Int): BookmarkHtmlEntity?
 

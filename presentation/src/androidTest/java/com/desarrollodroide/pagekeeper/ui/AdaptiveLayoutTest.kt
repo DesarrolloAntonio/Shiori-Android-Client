@@ -1,14 +1,11 @@
 package com.desarrollodroide.pagekeeper.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertHeightIsEqualTo
-import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.desarrollodroide.data.helpers.BookmarkViewType
 import com.desarrollodroide.model.Bookmark
-import com.desarrollodroide.pagekeeper.ui.components.ResponsiveContent
 import com.desarrollodroide.pagekeeper.ui.feed.item.BookmarkActions
 import com.desarrollodroide.pagekeeper.ui.feed.item.BookmarkItem
 import com.desarrollodroide.pagekeeper.ui.theme.ShioriTheme
@@ -64,7 +60,6 @@ class AdaptiveLayoutTest {
                     BookmarkItem(
                         getBookmark = { Bookmark.mock().copy(id = 1) },
                         serverURL = "",
-                        xSessionId = "",
                         token = "",
                         actions = noopActions,
                         viewType = BookmarkViewType.FULL,
@@ -77,52 +72,6 @@ class AdaptiveLayoutTest {
         assertTrue("card was $height tall in a 900dp window", height < 560.dp)
     }
 
-    /**
-     * A tablet window is around 1280dp. Left to fill it, a form's fields and buttons span the whole
-     * screen. The first attempt at a cap did nothing because the modifiers were the wrong way
-     * round: fillMaxWidth().widthIn(max) pins the width to the parent's max before the cap is ever
-     * consulted. It has to be widthIn(max).fillMaxWidth().
-     */
-    @Test
-    fun responsiveContentCapsItsChildOnAWideWindow() {
-        rule.setContent {
-            ShioriTheme {
-                ResponsiveContent(
-                    modifier = Modifier.requiredWidth(1200.dp),
-                    maxWidth = 460.dp,
-                ) {
-                    Box(modifier = Modifier.fillMaxWidth().testTag("content"))
-                }
-            }
-        }
-        rule.onNodeWithTag("content").assertWidthIsEqualTo(460.dp)
-    }
-
-    /** On a phone the cap is never reached, so content still uses the whole window. */
-    @Test
-    fun responsiveContentFillsANarrowWindow() {
-        rule.setContent {
-            ShioriTheme {
-                ResponsiveContent(
-                    modifier = Modifier.requiredWidth(320.dp),
-                    maxWidth = 460.dp,
-                ) {
-                    Box(modifier = Modifier.fillMaxWidth().testTag("content"))
-                }
-            }
-        }
-        rule.onNodeWithTag("content").assertWidthIsEqualTo(320.dp)
-    }
-
-    /**
-     * The hero image keeps its height however wide the card is.
-     *
-     * It used to be heightIn(240) plus aspectRatio(16:9), which cannot both be satisfied once a
-     * card is wider than about 430dp: the image drew taller than the row the column had reserved
-     * and the title rendered on top of the picture. Nothing was wrong on a phone, or in the three
-     * column tablet grid, because the columns were narrow. It appeared the moment a single column
-     * filled half a tablet in the two pane layout.
-     */
     @Test
     fun theHeroImageKeepsItsHeightOnAWideCard() {
         rule.setContent {
@@ -131,7 +80,6 @@ class AdaptiveLayoutTest {
                     BookmarkItem(
                         getBookmark = { Bookmark.mock().copy(id = 1) },
                         serverURL = "",
-                        xSessionId = "",
                         token = "",
                         actions = noopActions,
                         viewType = BookmarkViewType.FULL,
@@ -153,7 +101,6 @@ class AdaptiveLayoutTest {
                     BookmarkItem(
                         getBookmark = { Bookmark.mock().copy(id = 1) },
                         serverURL = "",
-                        xSessionId = "",
                         token = "",
                         actions = noopActions,
                         viewType = BookmarkViewType.FULL,

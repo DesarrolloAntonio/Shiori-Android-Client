@@ -60,7 +60,6 @@ class FeedCardActionsTest {
                     actions = actions,
                     viewType = viewType,
                     serverURL = "",
-                    xSessionId = "",
                     token = "",
                     bookmarksPagingItems = pages.collectAsLazyPagingItems(),
                     tagToHide = null,

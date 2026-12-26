@@ -25,11 +25,6 @@ interface BookmarksRepository {
     tagToHide: Tag?,
   ): Flow<Int>
 
-  fun getBookmarks(
-    xSession: String,
-    serverUrl: String
-  ): Flow<Result<List<Bookmark>?>>
-
   suspend fun addBookmark(
     xSession: String,
     serverUrl: String,

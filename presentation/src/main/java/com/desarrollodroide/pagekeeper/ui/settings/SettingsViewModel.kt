@@ -312,10 +312,6 @@ class SettingsViewModel(
         _serverChange.value = ServerChange.Idle
     }
 
-    fun getServerUrl(): String = _serverUrl.value
-
-    fun getServerVersion(): String = _serverVersion.value
-
     private companion object {
         const val TAG = "SettingsViewModel"
         const val KEY_LOGOUT_CONFIRMATION = "logout_confirmation_pending"

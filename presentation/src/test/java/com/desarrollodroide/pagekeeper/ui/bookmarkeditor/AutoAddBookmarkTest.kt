@@ -53,9 +53,7 @@ class AutoAddBookmarkTest {
     private fun viewModel() = BookmarkViewModel(
         bookmarkDatabase = mock<BookmarksDao>().stub { on { getAll() } doReturn flowOf(emptyList()) },
         bookmarkAdditionUseCase = addBookmark,
-        bookmarksRepository = mock(),
         editBookmarkUseCase = mock(),
-        userPreferences = settings,
         settingsPreferenceDataSource = settings,
     )
 

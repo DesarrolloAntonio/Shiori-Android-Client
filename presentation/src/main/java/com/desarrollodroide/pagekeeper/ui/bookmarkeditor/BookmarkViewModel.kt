@@ -2,19 +2,15 @@ package com.desarrollodroide.pagekeeper.ui.bookmarkeditor
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.desarrollodroide.pagekeeper.ui.components.UiState
 import com.desarrollodroide.data.local.preferences.SettingsPreferenceDataSource
 import com.desarrollodroide.data.local.room.dao.BookmarksDao
-import com.desarrollodroide.data.repository.BookmarksRepository
 import com.desarrollodroide.domain.usecase.AddBookmarkUseCase
 import com.desarrollodroide.domain.usecase.EditBookmarkUseCase
 import com.desarrollodroide.model.Bookmark
 import com.desarrollodroide.model.EditedField
 import com.desarrollodroide.model.Tag
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -25,14 +21,10 @@ import kotlinx.coroutines.runBlocking
 class BookmarkViewModel(
     bookmarkDatabase: BookmarksDao,
     private val bookmarkAdditionUseCase: AddBookmarkUseCase,
-    private val bookmarksRepository: BookmarksRepository,
     private val editBookmarkUseCase: EditBookmarkUseCase,
-    private val userPreferences: SettingsPreferenceDataSource,
     private val settingsPreferenceDataSource: SettingsPreferenceDataSource,
 ) : ViewModel() {
 
-    var backendUrl = ""
-    var sessionExpired = false
     var autoAddBookmark: Boolean = false
         private set
 
@@ -40,16 +32,7 @@ class BookmarkViewModel(
     var createEbook: Boolean = false
     var createArchive: Boolean = false
 
-    private val _bookmarkUiState = MutableStateFlow(UiState<Bookmark>(idle = true))
-    val bookmarkUiState = _bookmarkUiState.asStateFlow()
-
-    private val _toastMessage = MutableStateFlow<String?>(null)
-    val toastMessage = _toastMessage.asStateFlow()
-
-    private val defaultsLoaded: Job = viewModelScope.launch {
-        backendUrl = userPreferences.getUrl()
-        initializePreferences()
-    }
+    private val defaultsLoaded: Job = viewModelScope.launch { initializePreferences() }
 
     /**
      * Waits for the defaults chosen in Settings. [autoAddBookmark], [createArchive], [createEbook]
@@ -116,27 +99,16 @@ class BookmarkViewModel(
     }
 
     fun editBookmark(bookmark: Bookmark, editedFields: Set<EditedField>) = viewModelScope.launch {
-        viewModelScope.launch {
-            editBookmarkUseCase.invoke(
-                bookmark = bookmark,
-                editedFields = editedFields,
-            )
-        }
+        editBookmarkUseCase.invoke(
+            bookmark = bookmark,
+            editedFields = editedFields,
+        )
     }
 
     /** Shiori takes a new bookmark from an administrator only, and drops the connection on anybody else. */
-    suspend fun canAddBookmarks(): Boolean = !userPreferences.getUser().first().account.isKnownNotAdmin
+    suspend fun canAddBookmarks(): Boolean = !settingsPreferenceDataSource.getUser().first().account.isKnownNotAdmin
 
     fun userHasSession() = runBlocking {
-        userPreferences.getUser().first().hasSession()
+        settingsPreferenceDataSource.getUser().first().hasSession()
     }
-
-    private fun emitToastIfAutoAdd(message: String) {
-        viewModelScope.launch {
-            if (autoAddBookmark) {
-                _toastMessage.value = message
-            }
-        }
-    }
-
 }

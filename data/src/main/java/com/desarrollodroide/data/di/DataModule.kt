@@ -31,7 +31,6 @@ import com.desarrollodroide.data.repository.SystemRepository
 import com.desarrollodroide.data.repository.SystemRepositoryImpl
 import com.desarrollodroide.data.repository.TagsRepository
 import com.desarrollodroide.data.repository.TagsRepositoryImpl
-import com.desarrollodroide.data.repository.workers.SyncWorker
 import com.desarrollodroide.network.retrofit.FileRemoteDataSource
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.qualifier.named
@@ -124,7 +123,6 @@ fun dataModule() = module {
     single { ErrorHandlerImpl() as ErrorHandler }
 
     single { WorkManager.getInstance(get<Context>()) }
-    single { SyncWorker.Factory() }
 
     single { SyncWorksImpl(
         workManager = get(),

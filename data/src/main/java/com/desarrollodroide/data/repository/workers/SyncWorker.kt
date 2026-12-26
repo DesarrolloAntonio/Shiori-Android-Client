@@ -4,10 +4,7 @@ import com.desarrollodroide.model.serverTimestampNow
 import android.content.Context
 import android.util.Log
 import androidx.work.CoroutineWorker
-import androidx.work.ListenableWorker
-import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
-import androidx.work.workDataOf
 import com.desarrollodroide.data.extensions.isTimestampId
 import com.desarrollodroide.data.extensions.toBean
 import com.desarrollodroide.data.local.preferences.SettingsPreferenceDataSource
@@ -198,17 +195,10 @@ class SyncWorker(
                         tagDao.addMissingTags(updatedBookmark.tags.map { it.toEntityModel() })
                     }
                 }
-                val outputData = workDataOf(
-                    "syncResult" to "SUCCESS",
-                    "originalBookmarkId" to bookmarkId,
-                    "newBookmarkId" to updatedBookmark.id
-                )
-                Result.success(outputData)
             }
             SyncOperationType.UPDATE -> {
-                if (bookmarkId.isTimestampId()) {
-                    Result.success()
-                } else {
+                // One never uploaded has nothing to edit there: its create sends the row as it is.
+                if (!bookmarkId.isTimestampId()) {
                     syncUpdateBookmark(xSession, serverUrl, bookmarkId, removedTagNames, editedFields)
                 }
             }
@@ -265,19 +255,6 @@ class SyncWorker(
         }
         val bookmark = bookmarksDao.getBookmarkById(bookmarkId)?.toDomainModel()
         bookmarksRepository.updateBookmarkCacheV1(token, serverUrl, updateCachePayload, bookmark)
-    }
-
-    class Factory : WorkerFactory(), KoinComponent {
-        override fun createWorker(
-            appContext: Context,
-            workerClassName: String,
-            workerParameters: WorkerParameters
-        ): ListenableWorker? {
-            return when (workerClassName) {
-                SyncWorker::class.java.name -> SyncWorker(appContext, workerParameters)
-                else -> null
-            }
-        }
     }
 }
 

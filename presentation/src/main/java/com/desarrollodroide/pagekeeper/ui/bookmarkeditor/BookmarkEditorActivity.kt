@@ -76,15 +76,6 @@ class BookmarkEditorActivity : ComponentActivity() {
         }
 
         lifecycleScope.launch {
-            bookmarkViewModel.toastMessage.collect { message ->
-                message?.let {
-                    Toast.makeText(this@BookmarkEditorActivity, it, Toast.LENGTH_LONG).show()
-                    finish()
-                }
-            }
-        }
-
-        lifecycleScope.launch {
             if (sharedUrl.isNotEmpty()) {
                 if (bookmarkViewModel.userHasSession()) {
                     if (!bookmarkViewModel.canAddBookmarks()) return@launch refuseToAdd()
@@ -139,11 +130,6 @@ class BookmarkEditorActivity : ComponentActivity() {
                             createEbook = createEbook
                         ),
                         onBack = { finish() },
-                        updateBookmark = { finish() },
-                        showToast = { message ->
-                            Toast.makeText(this@BookmarkEditorActivity, message, Toast.LENGTH_LONG).show()
-                        },
-                        startMainActivity = { startMainActivity() }
                     )
                 }
             }

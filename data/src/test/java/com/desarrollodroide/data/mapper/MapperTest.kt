@@ -2,14 +2,12 @@ package com.desarrollodroide.data.mapper
 
 import com.desarrollodroide.data.local.room.entity.BookmarkEntity
 import com.desarrollodroide.data.local.room.entity.TagEntity
-import com.desarrollodroide.model.Account
 import com.desarrollodroide.model.Bookmark
 import com.desarrollodroide.model.Tag
 import com.desarrollodroide.model.UpdateCachePayload
 import org.junit.jupiter.api.Assertions.*
 import com.desarrollodroide.network.model.AccountDTO
 import com.desarrollodroide.network.model.BookmarkDTO
-import com.desarrollodroide.network.model.BookmarksDTO
 import com.desarrollodroide.network.model.LivenessResponseDTO
 import com.desarrollodroide.network.model.LoginResponseDTO
 import com.desarrollodroide.network.model.LoginResponseMessageDTO
@@ -23,39 +21,11 @@ import org.junit.jupiter.api.Test
 class MapperTest {
 
     @Test
-    fun `SessionDTO toDomainModel maps correctly`() {
-        val accountDTO = AccountDTO(
-            id = 1,
-            userName = "testUser",
-            password = "password",
-            isOwner = true,
-            oldPassword = "oldPass",
-            newPassword = "newPass",
-        )
-        val sessionDTO = SessionDTO(
-            token = "token123",
-            session = "session123",
-            account = accountDTO
-        )
-
-        val user = sessionDTO.toDomainModel()
-
-        assertEquals("token123", user.token)
-        assertEquals("session123", user.session)
-        assertEquals("testUser", user.account.userName)
-        assertEquals("password", user.account.password)
-        assertEquals(true, user.account.owner)
-    }
-
-    @Test
     fun `SessionDTO toProtoEntity maps correctly`() {
         val accountDTO = AccountDTO(
             id = 1,
             userName = "testUser",
-            password = "password",
             isOwner = true,
-            oldPassword = "oldPass",
-            newPassword = "newPass",
         )
         val sessionDTO = SessionDTO(
             token = "token123",
@@ -71,26 +41,7 @@ class MapperTest {
         assertEquals("", userPreferences.password)
         assertEquals("session123", userPreferences.session)
         assertEquals("", userPreferences.url)  // Assuming this is not set from DTO
-        assertEquals(false, userPreferences.rememberPassword)  // Assuming default value
         assertEquals("", userPreferences.token)
-    }
-
-    @Test
-    fun `AccountDTO toDomainModel maps correctly`() {
-        val accountDTO = AccountDTO(
-            id = 1,
-            userName = "testUser",
-            password = "password",
-            isOwner = true,
-            oldPassword = "oldPass",
-            newPassword = "newPass",
-        )
-
-        val account = accountDTO.toDomainModel()
-
-        assertEquals("testUser", account.userName)
-        assertEquals("password", account.password)
-        assertEquals(true, account.owner)
     }
 
     @Test
@@ -122,67 +73,6 @@ class MapperTest {
         val serverUrl = "http://example.com"
         val bookmark = bookmarkDTO.toDomainModel(serverUrl)
 
-        assertEquals(1, bookmark.id)
-        assertEquals("http://example.com", bookmark.url)
-        assertEquals("Example Title", bookmark.title)
-        assertEquals("Example Excerpt", bookmark.excerpt)
-        assertEquals("Author Name", bookmark.author)
-        assertEquals(1, bookmark.public)
-        assertEquals("2023-06-18", bookmark.modified)
-        assertEquals("2023-06-19", bookmark.createAt)
-        assertEquals("http://example.com/image.jpg", bookmark.imageURL)
-        assertEquals(true, bookmark.hasContent)
-        assertEquals(true, bookmark.hasArchive)
-        assertEquals(true, bookmark.hasEbook)
-        assertEquals(1, bookmark.tags.size)
-        assertEquals(1, bookmark.tags[0].id)
-        assertEquals("tag1", bookmark.tags[0].name)
-        assertEquals(5, bookmark.tags[0].nBookmarks)
-        assertEquals(true, bookmark.createArchive)
-        assertEquals(true, bookmark.createEbook)
-    }
-
-
-    @Test
-    fun `BookmarksDTO toDomainModel maps correctly`() {
-        val tagDTO = TagDTO(
-            id = 1,
-            name = "tag1",
-            nBookmarks = 5
-        )
-
-        val bookmarkDTO = BookmarkDTO(
-            id = 1,
-            url = "http://example.com",
-            title = "Example Title",
-            excerpt = "Example Excerpt",
-            author = "Author Name",
-            public = 1,
-            modified = "2023-06-18",
-            createdAt = "2023-06-19",
-            imageURL = "/image.jpg",
-            hasContent = true,
-            hasArchive = true,
-            hasEbook = true,
-            tags = listOf(tagDTO),
-            createArchive = true,
-            createEbook = true
-        )
-
-        val bookmarksDTO = BookmarksDTO(
-            page = 1,
-            maxPage = 10,
-            bookmarks = listOf(bookmarkDTO)
-        )
-
-        val serverUrl = "http://example.com"
-        val bookmarks = bookmarksDTO.toDomainModel(serverUrl)
-
-        assertEquals(1, bookmarks.page)
-        assertEquals(10, bookmarks.maxPage)
-        assertEquals(1, bookmarks.bookmarks.size)
-
-        val bookmark = bookmarks.bookmarks[0]
         assertEquals(1, bookmark.id)
         assertEquals("http://example.com", bookmark.url)
         assertEquals("Example Title", bookmark.title)
@@ -279,22 +169,6 @@ class MapperTest {
         assertEquals("tag1", tag.name)
         assertEquals(false, tag.selected) // Assuming selected is always false in the domain model
         assertEquals(5, tag.nBookmarks)
-    }
-
-    @Test
-    fun `Account toRequestBody maps correctly`() {
-        val account = Account(
-            id = 1,
-            userName = "testUser",
-            password = "password",
-            owner = true,
-            serverUrl = "https://example.com",
-        )
-
-        val loginRequestPayload = account.toRequestBody()
-
-        assertEquals("testUser", loginRequestPayload.username)
-        assertEquals("password", loginRequestPayload.password)
     }
 
     @Test
@@ -473,7 +347,7 @@ class MapperTest {
     }
 
     @Test
-    fun `UpdateCachePayload toDTO maps correctly`() {
+    fun `UpdateCachePayload toV1DTO maps correctly`() {
         val updateCachePayload = UpdateCachePayload(
             createArchive = true,
             createEbook = false,
@@ -482,12 +356,13 @@ class MapperTest {
             skipExist = false
         )
 
-        val updateCachePayloadDTO = updateCachePayload.toDTO()
+        val updateCachePayloadDTO = updateCachePayload.toV1DTO()
 
         assertEquals(true, updateCachePayloadDTO.createArchive)
         assertEquals(false, updateCachePayloadDTO.createEbook)
         assertEquals(listOf(1, 2, 3), updateCachePayloadDTO.ids)
         assertEquals(true, updateCachePayloadDTO.keepMetadata)
+        assertEquals(false, updateCachePayloadDTO.skipExist)
     }
 
     @Test

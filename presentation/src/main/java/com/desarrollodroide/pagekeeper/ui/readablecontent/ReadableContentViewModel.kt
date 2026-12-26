@@ -7,7 +7,6 @@ import com.desarrollodroide.common.result.Result
 import com.desarrollodroide.data.helpers.ThemeMode
 import com.desarrollodroide.data.local.preferences.SettingsPreferenceDataSource
 import com.desarrollodroide.data.local.room.dao.BookmarkHtmlDao
-import com.desarrollodroide.data.local.room.dao.BookmarksDao
 import com.desarrollodroide.data.local.room.entity.BookmarkHtmlEntity
 import com.desarrollodroide.domain.usecase.GetBookmarkReadableContentUseCase
 import com.desarrollodroide.model.ReadableMessage
@@ -24,7 +23,6 @@ import kotlinx.coroutines.launch
 class ReadableContentViewModel(
     private val settingsPreferenceDataSource: SettingsPreferenceDataSource,
     private val getBookmarkReadableContentUseCase: GetBookmarkReadableContentUseCase,
-    private val bookmarksDao: BookmarksDao,
     private val bookmarkHtmlDao: BookmarkHtmlDao
 ) : ViewModel() {
 

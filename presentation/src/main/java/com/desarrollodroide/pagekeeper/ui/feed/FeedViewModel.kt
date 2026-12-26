@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.paging.LoadState
 import com.desarrollodroide.pagekeeper.ui.components.UiState
 import com.desarrollodroide.pagekeeper.ui.components.error
 import com.desarrollodroide.pagekeeper.ui.components.idle
@@ -93,8 +92,6 @@ class FeedViewModel(
     // cached rows before the preferences arrived requested them unauthenticated against no host.
     private val _serverUrl = MutableStateFlow("")
     val serverUrl: StateFlow<String> = _serverUrl.asStateFlow()
-    private val _xSessionId = MutableStateFlow("")
-    val xSessionId: StateFlow<String> = _xSessionId.asStateFlow()
     private val _token = MutableStateFlow("")
     val token: StateFlow<String> = _token.asStateFlow()
     val showBookmarkEditorScreen = mutableStateOf(false)
@@ -209,10 +206,8 @@ class FeedViewModel(
         _serverUrl,
     ) { selectedTags, showOnlyHidden, hiddenTag, query, serverUrl ->
         FeedQuery(selectedTags, showOnlyHidden, hiddenTag, query, serverUrl)
-    }.flatMapLatest { (selectedTags, showOnlyHidden, hiddenTag, query, serverUrl) ->
+    }.flatMapLatest { (selectedTags, showOnlyHidden, hiddenTag, query) ->
         getLocalPagingBookmarksUseCase.invoke(
-            serverUrl = serverUrl,
-            xSession = settingsPreferenceDataSource.getSession(),
             searchText = query,
             tags = if (showOnlyHidden) emptyList() else selectedTags,
             showOnlyHiddenTag = showOnlyHidden,
@@ -240,7 +235,6 @@ class FeedViewModel(
                 .distinctUntilChanged()
                 .collect { user ->
                     if (user.token.isNotEmpty()) _token.value = user.token
-                    if (user.session.isNotEmpty()) _xSessionId.value = user.session
                     if (user.account.serverUrl.isNotEmpty()) _serverUrl.value = user.account.serverUrl
                 }
         }
@@ -261,35 +255,10 @@ class FeedViewModel(
     fun loadInitialData() {
         viewModelScope.launch {
             _serverUrl.value = settingsPreferenceDataSource.getUrl()
-            //getLocalTags()
             if (_tagsState.value.data.isNullOrEmpty()) {
                 getRemoteTags()
             }
-            // An empty database means this is the first run against this account. Only the
-            // timestamp is special about it: the sync itself is the same one every later start
-            // does, so it is started once, below. Calling it here as well started a second full
-            // paginated walk of the server, concurrently with the first, at the exact moment the
-            // library is largest to fetch.
-            if (bookmarkDatabase.isEmpty()) {
-                settingsPreferenceDataSource.setCurrentTimeStamp()
-            }
             refreshFeed()
-        }
-    }
-
-    fun getLocalTags() {
-        tagsJob?.cancel()
-        tagsJob = viewModelScope.launch {
-            getTagsUseCase.getLocalTags()
-                .distinctUntilChanged()
-                .collect { localTags ->
-                    Log.d(TAG, "Tags updated: ${localTags.size}")
-                    if (localTags.isNotEmpty()) {
-                        _tagsState.success(localTags)
-                    } else {
-                        _tagsState.success(emptyList())
-                    }
-                }
         }
     }
 
@@ -467,14 +436,6 @@ class FeedViewModel(
         }
     }
 
-    fun handleLoadState(loadState: LoadState) {
-        if (loadState is LoadState.Error) {
-            _bookmarksUiState.update { currentState ->
-                currentState.copy(isLoading = false, error = loadState.error.message)
-            }
-        }
-    }
-
     fun updateBookmarkCache(
         keepOldTitle: Boolean,
         updateArchive: Boolean,
@@ -521,11 +482,6 @@ class FeedViewModel(
             )
         }
     }
-
-    fun getUrl(bookmark: Bookmark) =
-        if (bookmark.public == 1) "${_serverUrl.value.removeTrailingSlash()}/bookmark/${bookmark.id}/content" else {
-            bookmark.url
-        }
 
     fun getEpubUrl(bookmark: Bookmark) =
         "${_serverUrl.value.removeTrailingSlash()}/bookmark/${bookmark.id}/ebook"
@@ -722,7 +678,6 @@ class FeedViewModel(
             deleteLocalBookmarkUseCase(bookmark).collect { result ->
                 if (result is Result.Success) {
                     deleteBookmark(bookmark = bookmark)
-                    // TODO
                 } else if (result is Result.Error){
                     Log.v(TAG, "Error deleting local bookmark: ${result.error?.message}")
                     _bookmarksUiState.error(
@@ -760,8 +715,6 @@ class FeedViewModel(
     fun clearDownloadError() {
         _downloadUiState.value = _downloadUiState.value.copy(error = null)
     }
-
-    fun getServerUrl(): String = _serverUrl.value
 
     fun addSelectedTag(tag: Tag) {
         viewModelScope.launch {

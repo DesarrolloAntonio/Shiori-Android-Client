@@ -71,7 +71,6 @@ class FeedEmptyStateTest {
                 actions = noopActions,
                 viewType = BookmarkViewType.FULL,
                 serverURL = "",
-                xSessionId = "",
                 token = "",
                 bookmarksPagingItems = items,
                 tagToHide = null,

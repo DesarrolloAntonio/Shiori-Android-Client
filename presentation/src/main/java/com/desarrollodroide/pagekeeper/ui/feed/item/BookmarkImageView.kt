@@ -24,7 +24,6 @@ import org.koin.compose.koinInject
 @Composable
 fun BookmarkImageView(
     imageUrl: String,
-    xSessionId: String,
     token: String,
     modifier: Modifier = Modifier,
     contentScale: ContentScale,

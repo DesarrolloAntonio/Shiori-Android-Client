@@ -62,7 +62,6 @@ class ThumbnailSessionTest {
         rule.setContent {
             BookmarkImageView(
                 imageUrl = url,
-                xSessionId = "",
                 token = token,
                 modifier = Modifier.size(72.dp),
                 contentScale = ContentScale.Crop,

@@ -22,14 +22,4 @@ class Account(
      * the account. Then there is no id either, and nothing is taken away from who may well be one.
      */
     val isKnownNotAdmin: Boolean get() = id > 0 && !owner
-
-    companion object {
-        val mock = Account(
-            id = 1,
-            userName = "user@example.com",
-            password = "securePassword123",
-            owner = true,
-            serverUrl = "https://api.example.com",
-        )
-    }
 }

@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import com.desarrollodroide.data.helpers.BookmarkViewType
-import com.desarrollodroide.data.helpers.SESSION_HAS_BEEN_EXPIRED
 import com.desarrollodroide.model.Bookmark
 import com.desarrollodroide.model.Tag
 import com.desarrollodroide.pagekeeper.ui.feed.item.BookmarkActions
@@ -58,7 +57,6 @@ fun FeedContent(
     actions: FeedActions,
     viewType: BookmarkViewType,
     serverURL: String,
-    xSessionId: String,
     token: String,
     bookmarksPagingItems: LazyPagingItems<Bookmark>,
     tagToHide: Tag?,
@@ -173,7 +171,6 @@ fun FeedContent(
                     BookmarkItem(
                         getBookmark = { bookmark },
                         serverURL = serverURL,
-                        xSessionId = xSessionId,
                         token = token,
                         viewType = viewType,
                         isSelected = bookmark.id in selectedIds,
@@ -206,15 +203,11 @@ fun FeedContent(
 
                     loadState.refresh is LoadState.Error -> {
                         val error = loadState.refresh as LoadState.Error
-                        if (error.error.localizedMessage == SESSION_HAS_BEEN_EXPIRED) {
-                            actions.goToLogin()
-                        } else {
-                            item(span = StaggeredGridItemSpan.FullLine) {
-                                ErrorMessage(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    message = error.error.localizedMessage ?: "Unknown error",
-                                    onClickRetry = { retry() })
-                            }
+                        item(span = StaggeredGridItemSpan.FullLine) {
+                            ErrorMessage(
+                                modifier = Modifier.fillMaxWidth(),
+                                message = error.error.localizedMessage ?: "Unknown error",
+                                onClickRetry = { retry() })
                         }
                     }
 

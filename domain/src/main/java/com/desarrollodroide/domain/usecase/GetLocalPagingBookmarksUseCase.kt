@@ -12,8 +12,6 @@ class GetLocalPagingBookmarksUseCase(
     private val bookmarksRepository: BookmarksRepository,
 ) {
     operator fun invoke(
-        serverUrl: String,
-        xSession: String,
         searchText: String = "",
         tags: List<Tag>,
         showOnlyHiddenTag: Boolean = false,

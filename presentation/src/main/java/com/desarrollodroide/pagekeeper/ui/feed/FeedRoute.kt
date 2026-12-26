@@ -375,13 +375,11 @@ fun FeedRoute(
                 pageTitle = "Edit bookmark",
                 bookmarkEditorType = BookmarkEditorType.EDIT,
                 bookmark = editingBookmark,
+                // Saving closes it too, and does not sync. The edit is written to Room and
+                // queued, and the feed is a Room pager, so the card repaints on its own.
+                // Refreshing meant walking every page of the server to be told what the app
+                // had just written: 334 requests to save an edit, on a library of ten thousand.
                 onBack = { feedViewModel.showBookmarkEditorScreen.value = false },
-                // No sync here. editBookmark writes the server's own response into
-                // Room before returning, and the feed is a Room pager, so the card
-                // repaints on its own. Refreshing meant walking every page of the
-                // server to be told what the app had just written: 334 requests to
-                // save an edit, on a library of ten thousand.
-                updateBookmark = { feedViewModel.showBookmarkEditorScreen.value = false },
             )
         }
     }

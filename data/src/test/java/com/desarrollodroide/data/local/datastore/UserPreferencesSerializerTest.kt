@@ -19,7 +19,6 @@ class UserPreferencesSerializerTest {
         .setOwner(true)
         .setSession("testSession")
         .setUrl("https://test.url")
-        .setRememberPassword(true)
         .setToken("testToken")
         .build()
 

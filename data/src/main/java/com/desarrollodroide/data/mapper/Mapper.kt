@@ -10,20 +10,6 @@ import com.google.gson.ExclusionStrategy
 import com.google.gson.FieldAttributes
 import com.google.gson.GsonBuilder
 
-fun SessionDTO.toDomainModel() = User(
-    token = token?:"",
-    session = session?:"",
-    account = account?.toDomainModel()?:Account()
-)
-
-fun AccountDTO.toDomainModel() = Account(
-    id = -1,
-    userName = userName?:"",
-    password = password?:"",
-    owner = isOwner?:false,
-    serverUrl = "",
-)
-
 fun SessionDTO.toProtoEntity(): UserPreferences = UserPreferences.newBuilder()
     .setSession(session?:"")
     .setUsername(account?.userName?:"")
@@ -49,13 +35,6 @@ fun BookmarkDTO.toDomainModel(serverUrl: String = "") = Bookmark(
     createEbook = createEbook?:false,
 )
 
-fun BookmarksDTO.toDomainModel(serverUrl: String) = Bookmarks(
-    error = "",
-    page = resolvedPage()?:0,
-    maxPage = resolvedMaxPage()?:0,
-    bookmarks = resolvedBookmarks()?.map { it.toDomainModel(serverUrl) }?: emptyList()
-)
-
 fun TagDTO.toDomainModel() = Tag(
     id = id?:0,
     name = name?:"",
@@ -75,12 +54,6 @@ fun TagEntity.toDomainModel() = Tag(
     selected = false,
     nBookmarks = nBookmarks
 )
-
-fun Account.toRequestBody() =
-    LoginRequestPayload(
-        username = userName,
-        password = password
-    )
 
 fun Tag.toEntityModel() = TagEntity(
     id = id,
@@ -140,13 +113,6 @@ fun Bookmark.toEntityModel(modified: String? = null) = BookmarkEntity(
     tags = tags,
     createArchive = createArchive,
     createEbook = createEbook,
-)
-
-fun UpdateCachePayload.toDTO() = UpdateCachePayloadDTO(
-    createArchive = createArchive,
-    createEbook = createEbook,
-    ids = ids,
-    keepMetadata = keepMetadata,
 )
 
 fun UpdateCachePayload.toV1DTO() = UpdateCachePayloadV1DTO(

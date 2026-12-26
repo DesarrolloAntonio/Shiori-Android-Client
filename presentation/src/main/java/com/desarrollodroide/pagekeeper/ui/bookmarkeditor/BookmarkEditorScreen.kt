@@ -1,9 +1,6 @@
 package com.desarrollodroide.pagekeeper.ui.bookmarkeditor
 
-import com.desarrollodroide.pagekeeper.ui.components.DialogTone
 import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
@@ -11,11 +8,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.desarrollodroide.pagekeeper.ui.components.ConfirmDialog
-import com.desarrollodroide.pagekeeper.ui.components.InfiniteProgressDialog
 import com.desarrollodroide.pagekeeper.ui.components.TagListSaver
 import com.desarrollodroide.model.Bookmark
 import com.desarrollodroide.model.EditedField
@@ -28,9 +22,6 @@ fun BookmarkEditorScreen(
     bookmarkEditorType: BookmarkEditorType,
     bookmark: Bookmark,
     onBack: () -> Unit,
-    updateBookmark: (Bookmark) -> Unit,
-    showToast: (String) -> Unit = {},
-    startMainActivity: () -> Unit = {},
     windowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
 ) {
     val bookmarkViewModel = koinViewModel<BookmarkViewModel>()
@@ -38,7 +29,6 @@ fun BookmarkEditorScreen(
     // the url they pasted and every tag they picked, which is most of the work on this screen.
     val newTag = rememberSaveable { mutableStateOf("") }
     val availableTags = bookmarkViewModel.availableTags.collectAsState()
-    val bookmarkUiState = bookmarkViewModel.bookmarkUiState.collectAsState().value
     var currentUrl by rememberSaveable { mutableStateOf(bookmark.url) }
     // Only shown when editing. Compared with what the screen opened with, not with the stored row,
     // to tell which of them the user changed: see EditBookmarkUseCase.
@@ -60,26 +50,6 @@ fun BookmarkEditorScreen(
     }
     BackHandler {
         onBack()
-    }
-    if (bookmarkUiState.isLoading) {
-        InfiniteProgressDialog(onDismissRequest = {})
-    }
-    if (!bookmarkUiState.error.isNullOrEmpty()) {
-        ConfirmDialog(
-            icon = Icons.Default.Error,
-            tone = DialogTone.Danger,
-            title = "Error",
-            content = bookmarkUiState.error,
-            dismissButton = if (bookmarkViewModel.sessionExpired) "Go to login" else "",
-            confirmButton = "Accept",
-            openDialog = remember { mutableStateOf(true) },
-            onDismiss = {
-                if (bookmarkViewModel.sessionExpired) {
-                    startMainActivity()
-                }
-            },
-            onConfirm = {}
-        )
     }
 
     BookmarkEditorView(

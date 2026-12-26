@@ -22,8 +22,6 @@ import com.desarrollodroide.data.helpers.ThemeMode
 import com.desarrollodroide.model.Tag
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.runBlocking
-import java.time.ZoneId
-import java.time.ZonedDateTime
 
 class SettingsPreferencesDataSourceImpl(
     private val dataStore: DataStore<Preferences>,
@@ -37,7 +35,6 @@ class SettingsPreferencesDataSourceImpl(
     ) : SettingsPreferenceDataSource {
 
     val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
-    val CATEGORIES_VISIBLE = booleanPreferencesKey("categories_visible")
     val USE_DYNAMIC_COLORS = booleanPreferencesKey("use_dynamic_colors")
 
     // Use with stateIn
@@ -97,17 +94,6 @@ class SettingsPreferencesDataSourceImpl(
             }
         }
     }
-
-    override val rememberUserDataStream = rememberUserProtoDataStore.data
-        .map {
-            Account(
-                id = it.id,
-                userName = it.username,
-                owner = false,
-                password = secretCipher.decrypt(it.password),
-                serverUrl = it.url,
-            )
-        }
 
     override fun getRememberUser(): Flow<Account> {
         return rememberUserProtoDataStore.data
@@ -192,7 +178,6 @@ class SettingsPreferencesDataSourceImpl(
         )
         setHideTag(null)
         setSelectedCategories(emptyList())
-        setLastSyncTimestamp(0)
         setServerVersion("")
     }
 
@@ -240,17 +225,6 @@ class SettingsPreferencesDataSourceImpl(
         systemPreferences.updateData { preferences ->
             preferences.toBuilder().setUseTwoPaneLayout(useTwoPane).build()
         }
-    }
-
-    override suspend fun setCategoriesVisible(isCategoriesVisible: Boolean) {
-        runBlocking {
-            dataStore.edit { preferences ->
-                preferences[CATEGORIES_VISIBLE] = isCategoriesVisible
-            }
-        }
-    }
-    override suspend fun getCategoriesVisible(): Boolean = runBlocking {
-        dataStore.data.firstOrNull()?.get(CATEGORIES_VISIBLE) ?: false
     }
 
     override val makeArchivePublicFlow: Flow<Boolean> by lazy {
@@ -356,28 +330,6 @@ class SettingsPreferencesDataSourceImpl(
             preferences.toBuilder()
                 .clearSelectedCategories()
                 .addAllSelectedCategories(preferences.selectedCategoriesList.filter { it != tag.id.toString() })
-                .build()
-        }
-    }
-
-    override suspend fun getLastSyncTimestamp(): Long {
-        return systemPreferences.data.map { preferences ->
-            preferences.lastSyncTimestamp
-        }.first()
-    }
-
-    override suspend fun setLastSyncTimestamp(timestamp: Long) {
-        systemPreferences.updateData { preferences ->
-            preferences.toBuilder()
-                .setLastSyncTimestamp(timestamp)
-                .build()
-        }
-    }
-
-    override suspend fun setCurrentTimeStamp() {
-        systemPreferences.updateData { preferences ->
-            preferences.toBuilder()
-                .setLastSyncTimestamp(ZonedDateTime.now(ZoneId.systemDefault()).toEpochSecond())
                 .build()
         }
     }

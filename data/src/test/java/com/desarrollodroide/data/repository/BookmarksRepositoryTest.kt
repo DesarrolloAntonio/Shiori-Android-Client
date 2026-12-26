@@ -28,7 +28,6 @@ import com.desarrollodroide.data.local.room.entity.BookmarkEntity
 import com.desarrollodroide.data.mapper.toDomainModel
 import com.desarrollodroide.data.mapper.toEditBookmarkDTO
 import com.desarrollodroide.data.helpers.SESSION_HAS_BEEN_EXPIRED
-import com.desarrollodroide.model.Bookmark
 import com.desarrollodroide.model.EditedField
 import com.desarrollodroide.network.model.BookmarkDTO
 import com.desarrollodroide.network.model.BookmarkResponseDTO
@@ -36,7 +35,6 @@ import com.desarrollodroide.network.model.TagDTO
 import com.desarrollodroide.network.model.BookmarksDTO
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.ResponseBody.Companion.toResponseBody
-import org.mockito.kotlin.anyOrNull
 import java.io.IOException
 
 @ExperimentalCoroutinesApi
@@ -71,119 +69,6 @@ class BookmarksRepositoryTest {
     }
 
     @Test
-    fun `getBookmarks should emit Loading and Success states when API call is successful`() = runTest {
-        // Arrange
-        val xSessionId = "testSessionId"
-        val serverUrl = "http://test.com"
-        val bookmarksDTO = BookmarksDTO(
-            maxPage = 1,
-            page = 1,
-            bookmarks = listOf(
-                BookmarkDTO(1, "http://bookmark1.com", "Bookmark 1", "Excerpt 1", "Author 1", 1, "2023-01-01","2023-01-02",  "http://image1.com", true, true, true, listOf(), true, true),
-                BookmarkDTO(2, "http://bookmark2.com", "Bookmark 2", "Excerpt 2", "Author 2", 1, "2023-01-02", "2023-01-02","http://image2.com", true, true, true, listOf(), true, true)
-            )
-        )
-        val bookmarkEntities = listOf(
-            BookmarkEntity(1, "http://bookmark1.com", "Bookmark 1", "Excerpt 1", "Author 1", 1, "2023-01-01", "2023-01-02","http://image1.com", true, true, true, listOf(), true, true),
-            BookmarkEntity(2, "http://bookmark2.com", "Bookmark 2", "Excerpt 2", "Author 2", 1, "2023-01-02", "2023-01-02","http://image2.com", true, true, true, listOf(), true, true)
-        )
-        val expectedBookmarks = bookmarkEntities.map { it.toDomainModel() }
-
-        `when`(apiService.getBookmarks(eq(xSessionId), anyString())).thenReturn(Response.success(bookmarksDTO))
-        `when`(bookmarksDao.getAll()).thenReturn(flowOf(bookmarkEntities))
-
-        // Act
-        val results = bookmarksRepository.getBookmarks(xSessionId, serverUrl).toList()
-
-        // Assert
-        assertEquals(3, results.size, "Expected 3 emitted results")
-        assertTrue(results[0] is Result.Loading && results[0].data == null)
-        assertTrue(results[1] is Result.Loading && results[1].data != null)
-        assertTrue(results[2] is Result.Success && results[2].data == expectedBookmarks)
-
-        // One transactional call, not a delete followed by an insert: a failure between the two
-        // used to leave the cache empty.
-        verify(bookmarksDao).insertAllWithTags(bookmarkEntities)
-        verify(bookmarksDao, never()).deleteAll()
-        verify(apiService).getBookmarks(eq(xSessionId), check { it.endsWith("/api/bookmarks") })
-    }
-
-    @Test
-    fun `getBookmarks should emit Loading and Error states when API call fails`() = runTest {
-        // Arrange
-        val xSessionId = "testSessionId"
-        val serverUrl = "http://test.com"
-        val errorMessage = "Error fetching bookmarks"
-        val errorResponseBody = errorMessage.toResponseBody("text/plain".toMediaTypeOrNull())
-
-        `when`(apiService.getBookmarks(eq(xSessionId), anyString())).thenReturn(Response.error(400, errorResponseBody))
-        `when`(errorHandler.getApiError(eq(400), anyOrNull(), eq(errorMessage))).thenReturn(Result.ErrorType.HttpError(statusCode = 400, message = errorMessage))
-        `when`(bookmarksDao.getAll()).thenReturn(flowOf(emptyList()))  // Ensure a valid empty flow is returned
-
-        // Act
-        val results = bookmarksRepository.getBookmarks(xSessionId, serverUrl).toList()
-
-        // Assert
-        assertEquals(3, results.size, "Expected 3 emitted results")
-        assertTrue(results[0] is Result.Loading && results[0].data == null)
-        assertTrue(results[1] is Result.Loading && results[1].data == emptyList<Bookmark>())
-        assertTrue(results[2] is Result.Error && (results[2] as Result.Error).error is Result.ErrorType.HttpError)
-        assertEquals((results[2] as Result.Error).error?.message, errorMessage)
-
-        verify(apiService).getBookmarks(eq(xSessionId), check { it.endsWith("/api/bookmarks") })
-    }
-
-    @Test
-    fun `getBookmarks should emit Loading and Error states when network error occurs`() = runTest {
-        // Arrange
-        val xSessionId = "testSessionId"
-        val serverUrl = "http://test.com"
-        val networkErrorMessage = "Network error"
-        val ioException = IOException(networkErrorMessage)
-
-        `when`(apiService.getBookmarks(eq(xSessionId), anyString())).thenAnswer { throw ioException }
-        `when`(errorHandler.getError(ioException)).thenReturn(Result.ErrorType.IOError(ioException))
-        `when`(bookmarksDao.getAll()).thenReturn(flowOf(emptyList()))  // Ensure a valid empty flow is returned
-
-        // Act
-        val results = bookmarksRepository.getBookmarks(xSessionId, serverUrl).toList()
-
-        // Assert
-        assertEquals(3, results.size, "Expected 3 emitted results")
-        assertTrue(results[0] is Result.Loading && results[0].data == null)
-        assertTrue(results[1] is Result.Loading && results[1].data == emptyList<Bookmark>())
-        assertTrue(results[2] is Result.Error && (results[2] as Result.Error).error is Result.ErrorType.IOError)
-        assertEquals(networkErrorMessage, (results[2] as Result.Error).error?.throwable?.message)
-
-        verify(apiService).getBookmarks(eq(xSessionId), check { it.endsWith("/api/bookmarks") })
-    }
-
-    @Test
-    fun `getBookmarks should emit Loading and Error states when API call fails with HTTP error`() = runTest {
-        // Arrange
-        val xSessionId = "testSessionId"
-        val serverUrl = "http://test.com"
-        val errorMessage = "HTTP error"
-        val errorResponseBody = errorMessage.toResponseBody("text/plain".toMediaTypeOrNull())
-
-        `when`(apiService.getBookmarks(eq(xSessionId), anyString())).thenReturn(Response.error(400, errorResponseBody))
-        `when`(errorHandler.getApiError(eq(400), anyOrNull(), eq(errorMessage))).thenReturn(Result.ErrorType.HttpError(statusCode = 400, message = errorMessage))
-        `when`(bookmarksDao.getAll()).thenReturn(flowOf(emptyList()))  // Ensure a valid empty flow is returned
-
-        // Act
-        val results = bookmarksRepository.getBookmarks(xSessionId, serverUrl).toList()
-
-        // Assert
-        assertEquals(3, results.size, "Expected 3 emitted results")
-        assertTrue(results[0] is Result.Loading && results[0].data == null)
-        assertTrue(results[1] is Result.Loading && results[1].data == emptyList<Bookmark>())
-        assertTrue(results[2] is Result.Error && (results[2] as Result.Error).error is Result.ErrorType.HttpError)
-        assertEquals((results[2] as Result.Error).error?.message, errorMessage)
-
-        verify(apiService).getBookmarks(eq(xSessionId), check { it.endsWith("/api/bookmarks") })
-    }
-
-    @Test
     fun `a full sync writes each page as it arrives instead of buffering the library`() = runTest {
         val xSessionId = "testSessionId"
         val serverUrl = "http://test.com"
@@ -206,7 +91,6 @@ class BookmarksRepositoryTest {
 
         // Assert: one write per page, and the whole-table delete is never used.
         verify(bookmarksDao, times(2)).insertPageWithTags(anyList())
-        verify(bookmarksDao, never()).insertAllWithTags(anyList())
         verify(bookmarksDao, never()).deleteAll()
     }
 

@@ -204,7 +204,7 @@ class ShioriApiContractTest {
             MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json")
                 .setBody("""{"ok":true,"message":null}""")
         )
-        `when`(prefs.getUser()).thenReturn(flowOf(com.desarrollodroide.model.User("")))
+        `when`(prefs.getUser()).thenReturn(flowOf(com.desarrollodroide.model.User(session = "", token = "", account = com.desarrollodroide.model.Account())))
 
         authRepo().sendLogout(baseUrl(), "sess").toList()
 
@@ -220,7 +220,7 @@ class ShioriApiContractTest {
             MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json")
                 .setBody("""{"ok":true,"message":"Logout success"}""")
         )
-        `when`(prefs.getUser()).thenReturn(flowOf(com.desarrollodroide.model.User("")))
+        `when`(prefs.getUser()).thenReturn(flowOf(com.desarrollodroide.model.User(session = "", token = "", account = com.desarrollodroide.model.Account())))
 
         authRepo().sendLogout(baseUrl(), "sess").toList()
 

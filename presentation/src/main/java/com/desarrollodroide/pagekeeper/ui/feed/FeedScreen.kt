@@ -12,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -40,7 +39,6 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.desarrollodroide.data.helpers.BookmarkViewType
-import com.desarrollodroide.data.helpers.SESSION_HAS_BEEN_EXPIRED
 import com.desarrollodroide.pagekeeper.extensions.shareText
 import com.desarrollodroide.pagekeeper.ui.components.ConfirmDialog
 import com.desarrollodroide.pagekeeper.ui.components.InfiniteProgressDialog
@@ -136,24 +134,12 @@ fun FeedScreen(
         onClickTag = feedViewModel::showOnlyTag,
     )
 
-    LaunchedEffect(bookmarksPagingItems.loadState) {
-        val loadState = bookmarksPagingItems.loadState.refresh
-        if (loadState is LoadState.Error) {
-            val error = loadState.error
-            if (error.message == SESSION_HAS_BEEN_EXPIRED) {
-                feedViewModel.handleLoadState(loadState)
-            }
-        }
-    }
-
     val serverUrl by feedViewModel.serverUrl.collectAsStateWithLifecycle()
-    val xSessionId by feedViewModel.xSessionId.collectAsStateWithLifecycle()
     val token by feedViewModel.token.collectAsStateWithLifecycle()
 
     FeedView(
         actions = actions,
         serverURL = serverUrl,
-        xSessionId = xSessionId,
         token = token,
         viewType = if (isCompactView) BookmarkViewType.SMALL else BookmarkViewType.FULL,
         bookmarksPagingItems = bookmarksPagingItems,
@@ -198,9 +184,8 @@ fun FeedScreen(
             actions.goToLogin.invoke()
         },
     )
-    val isUpdating = feedViewModel.bookmarksUiState.collectAsState().value.isUpdating
     UpdateCacheDialog(
-        isLoading = isUpdating,
+        isLoading = false,
         showDialog = feedViewModel.showSyncDialog
     ) { keepOldTitle, updateArchive, updateEbook ->
         feedViewModel.updateBookmarkCache(
@@ -288,7 +273,6 @@ internal fun FeedView(
     actions: FeedActions,
     viewType: BookmarkViewType,
     serverURL: String,
-    xSessionId: String,
     token: String,
     bookmarksPagingItems: LazyPagingItems<Bookmark>,
     tagToHide: Tag?,
@@ -314,7 +298,6 @@ internal fun FeedView(
                 FeedContent(
                     actions = actions,
                     serverURL = serverURL,
-                    xSessionId = xSessionId,
                     token = token,
                     viewType = viewType,
                     bookmarksPagingItems = bookmarksPagingItems,

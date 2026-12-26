@@ -42,11 +42,7 @@ class BookmarkHtmlDaoTest {
     @Test
     fun testInsertAndFetchBookmarkHtml(): Unit = runBlocking {
         bookmarkHtmlDao.insertOrUpdate(bookmarkHtml)
-        val retrievedHtml = bookmarkHtmlDao.getHtmlContent(bookmarkHtml.id)
-        Assert.assertEquals(bookmarkHtml.readableContentHtml, retrievedHtml)
-        bookmarkHtmlDao.getBookmarkHtml(bookmarkHtml.id)?.let {
-            Assert.assertEquals(bookmarkHtml, it)
-        }
+        Assert.assertEquals(bookmarkHtml, bookmarkHtmlDao.getBookmarkHtml(bookmarkHtml.id))
     }
 
     /**
@@ -60,7 +56,7 @@ class BookmarkHtmlDaoTest {
 
         bookmarkHtmlDao.deleteAll()
 
-        Assert.assertNull(bookmarkHtmlDao.getHtmlContent(bookmarkHtml.id))
+        Assert.assertNull(bookmarkHtmlDao.getBookmarkHtml(bookmarkHtml.id))
     }
 
     /**
@@ -96,8 +92,8 @@ class BookmarkHtmlDaoTest {
 
         bookmarkHtmlDao.deleteOrphanedHtml()
 
-        Assert.assertNotNull(bookmarkHtmlDao.getHtmlContent(1))
-        Assert.assertNull(bookmarkHtmlDao.getHtmlContent(2))
+        Assert.assertNotNull(bookmarkHtmlDao.getBookmarkHtml(1))
+        Assert.assertNull(bookmarkHtmlDao.getBookmarkHtml(2))
     }
 
     @Test
@@ -105,7 +101,7 @@ class BookmarkHtmlDaoTest {
         bookmarkHtmlDao.insertOrUpdate(bookmarkHtml)
         val updatedBookmarkHtml = bookmarkHtml.copy(readableContentHtml = "<html>Updated Content</html>")
         bookmarkHtmlDao.insertOrUpdate(updatedBookmarkHtml)
-        val retrievedHtml = bookmarkHtmlDao.getHtmlContent(bookmarkHtml.id)
+        val retrievedHtml = bookmarkHtmlDao.getBookmarkHtml(bookmarkHtml.id)?.readableContentHtml
         Assert.assertEquals(updatedBookmarkHtml.readableContentHtml, retrievedHtml)
     }
 }

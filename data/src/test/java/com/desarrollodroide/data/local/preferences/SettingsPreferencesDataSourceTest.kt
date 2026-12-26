@@ -23,8 +23,6 @@ import app.cash.turbine.test
 import com.desarrollodroide.model.Tag
 import kotlinx.coroutines.flow.Flow
 import org.mockito.Mockito.`when`
-import java.time.ZoneId
-import java.time.ZonedDateTime
 
 @ExperimentalCoroutinesApi
 class SettingsPreferencesDataSourceImplTest {
@@ -37,7 +35,6 @@ class SettingsPreferencesDataSourceImplTest {
     private val rememberUserProtoDataStoreMock: DataStore<RememberUserPreferences> = mock()
 
     private val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
-    private val CATEGORIES_VISIBLE_KEY = booleanPreferencesKey("categories_visible")
     private val USE_DYNAMIC_COLORS = booleanPreferencesKey("use_dynamic_colors")
 
     @BeforeEach
@@ -121,23 +118,6 @@ class SettingsPreferencesDataSourceImplTest {
         whenever(preferencesDataStore.data).thenReturn(flowOf(preferencesOf()))
         val actualThemeMode = settingsPreferencesDataSourceImpl.getThemeMode()
         assertEquals(defaultThemeMode, actualThemeMode)
-    }
-
-    // --- Categories Visibility Tests ---
-
-    @Test
-    fun `getCategoriesVisible returns expected value`() = runTest {
-        val expectedValue = true
-        whenever(preferencesDataStore.data).thenReturn(flowOf(preferencesOf(CATEGORIES_VISIBLE_KEY to expectedValue)))
-        val actualValue = settingsPreferencesDataSourceImpl.getCategoriesVisible()
-        assertEquals(expectedValue, actualValue)
-    }
-
-    @Test
-    fun `setCategoriesVisible updates categories visible to false`() = runTest {
-        val categoriesVisible = false
-        settingsPreferencesDataSourceImpl.setCategoriesVisible(categoriesVisible)
-        verifyPreferenceEdit(preferencesDataStore, CATEGORIES_VISIBLE_KEY, categoriesVisible)
     }
 
     // --- Selected Categories Tests ---
@@ -708,62 +688,6 @@ class SettingsPreferencesDataSourceImplTest {
             assertEquals(updatedTag.name, updatedItem?.name)
             cancelAndIgnoreRemainingEvents()
         }
-    }
-
-    // --- Sync Timestamp Tests ---
-
-    // Tests for getLastSyncTimestamp()
-    @Test
-    fun `getLastSyncTimestamp returns correct timestamp`() = runTest {
-        // Given
-        val expectedTimestamp = 1234567890L
-        val systemPreferences = SystemPreferences.newBuilder()
-            .setLastSyncTimestamp(expectedTimestamp)
-            .build()
-        whenever(systemPreferencesDataStoreMock.data).thenReturn(flowOf(systemPreferences))
-
-        // When
-        val actualTimestamp = settingsPreferencesDataSourceImpl.getLastSyncTimestamp()
-
-        // Then
-        assertEquals(expectedTimestamp, actualTimestamp)
-    }
-
-    // Tests for setLastSyncTimestamp()
-    @Test
-    fun `setLastSyncTimestamp updates timestamp correctly`() = runTest {
-        // Given
-        val newTimestamp = 1234567890L
-        val captor = argumentCaptor<suspend (SystemPreferences) -> SystemPreferences>()
-
-        // When
-        settingsPreferencesDataSourceImpl.setLastSyncTimestamp(newTimestamp)
-
-        // Then
-        verify(systemPreferencesDataStoreMock).updateData(captor.capture())
-        val testPreferences = SystemPreferences.getDefaultInstance()
-        val updatedPreferences = captor.firstValue.invoke(testPreferences)
-        assertEquals(newTimestamp, updatedPreferences.lastSyncTimestamp)
-    }
-
-    // Tests for setCurrentTimeStamp()
-    @Test
-    fun `setCurrentTimeStamp updates timestamp with current time`() = runTest {
-        // Given
-        val captor = argumentCaptor<suspend (SystemPreferences) -> SystemPreferences>()
-
-        // When
-        settingsPreferencesDataSourceImpl.setCurrentTimeStamp()
-
-        // Then
-        verify(systemPreferencesDataStoreMock).updateData(captor.capture())
-        val testPreferences = SystemPreferences.getDefaultInstance()
-        val updatedPreferences = captor.firstValue.invoke(testPreferences)
-
-        // Verify timestamp is recent (within last minute)
-        val currentTime = ZonedDateTime.now(ZoneId.systemDefault()).toEpochSecond()
-        val timestampDiff = currentTime - updatedPreferences.lastSyncTimestamp
-        assertTrue(timestampDiff < 60) // Difference should be less than 60 seconds
     }
 
     // --- Selected Categories Flow Tests ---

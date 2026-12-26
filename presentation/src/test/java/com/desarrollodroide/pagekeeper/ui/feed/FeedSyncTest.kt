@@ -64,11 +64,8 @@ class FeedSyncTest {
     private val dispatcher = StandardTestDispatcher()
 
     private var syncCount = 0
-    private var databaseEmpty = true
 
-    private val bookmarksDao: BookmarksDao = mock<BookmarksDao>().stub {
-        onBlocking { isEmpty() } doAnswer { databaseEmpty }
-    }
+    private val bookmarksDao: BookmarksDao = mock()
 
     private val preferences: SettingsPreferenceDataSource = mock<SettingsPreferenceDataSource>().stub {
         onBlocking { getUrl() } doReturn "http://test.com"
@@ -94,7 +91,7 @@ class FeedSyncTest {
     private val getLocalPagingBookmarksUseCase: GetLocalPagingBookmarksUseCase =
         mock<GetLocalPagingBookmarksUseCase>().stub {
             // tagToHide is nullable and null here, and any() does not match null.
-            on { invoke(any(), any(), any(), any(), any(), anyOrNull()) } doReturn flowOf(PagingData.empty())
+            on { invoke(any(), any(), any(), anyOrNull()) } doReturn flowOf(PagingData.empty())
         }
 
     /**
@@ -142,18 +139,15 @@ class FeedSyncTest {
     )
 
     /**
-     * The regression. An empty database is what first login looks like, and that branch used to
-     * start a sync of its own before the shared one below it ran, so the very first start — with
-     * the most to download — issued every request twice.
+     * The regression. The first login used to start a sync of its own besides the one every start
+     * does, so the very first start — with the most to download — issued every request twice.
      */
     @Test
-    fun `first login syncs once, not twice`() = runTest(dispatcher) {
-        databaseEmpty = true
-
+    fun `opening the app syncs once, not twice`() = runTest(dispatcher) {
         viewModel().initializeIfNeeded()
         testScheduler.advanceUntilIdle()
 
-        assertEquals(1, syncCount, "first login must walk the server once")
+        assertEquals(1, syncCount, "a start must walk the server once")
     }
 
     /**
@@ -202,23 +196,12 @@ class FeedSyncTest {
         assertEquals("QA_Acc01", vm.searchQuery.value)
     }
 
-    @Test
-    fun `a later start also syncs once`() = runTest(dispatcher) {
-        databaseEmpty = false
-
-        viewModel().initializeIfNeeded()
-        testScheduler.advanceUntilIdle()
-
-        assertEquals(1, syncCount, "a start with a populated cache must still sync once")
-    }
-
     /**
      * Pull to refresh while a sync is running should not start a second walk. Different cause from
      * the first-login bug, same cost.
      */
     @Test
     fun `refreshing while a sync runs does not start another`() = runTest(dispatcher) {
-        databaseEmpty = false
         val viewModel = viewModel()
 
         viewModel.refreshFeed()
@@ -233,7 +216,6 @@ class FeedSyncTest {
     /** Once it has finished, refreshing has to work again. */
     @Test
     fun `refreshing after a sync finishes starts a new one`() = runTest(dispatcher) {
-        databaseEmpty = false
         val viewModel = viewModel()
 
         viewModel.refreshFeed()
@@ -369,7 +351,6 @@ class FeedSyncTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals("renewed", vm.token.value)
-        assertEquals("renewed", vm.xSessionId.value)
     }
 
     @Test

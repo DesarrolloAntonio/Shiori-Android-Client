@@ -45,20 +45,6 @@ fun ClickableOption(
     )
 }
 
-@Composable
-fun ClickableOption(
-    item: Item,
-    modifier: Modifier = Modifier,
-) {
-    ClickableOption(
-        title = item.title,
-        icon = item.icon,
-        subtitle = item.subtitle,
-        modifier = modifier,
-        onClick = item.onClick,
-    )
-}
-
 @Preview(showBackground = true)
 @Composable
 private fun ClickableOptionPreview() {

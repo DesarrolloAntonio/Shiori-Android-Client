@@ -8,7 +8,6 @@ import com.desarrollodroide.data.local.room.entity.BookmarkEntity
 import com.desarrollodroide.data.local.room.entity.TagEntity
 import com.desarrollodroide.model.Tag
 import junit.framework.TestCase.assertEquals
-import junit.framework.TestCase.assertFalse
 import junit.framework.TestCase.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -51,14 +50,6 @@ class TagDaoTest {
         assertTrue(retrievedTags.contains(tag))
         tagDao.deleteAllTags()
         assertTrue(tagDao.getAllTags().first().isEmpty())
-    }
-
-    @Test
-    fun testDeleteTag() = runBlocking {
-        tagDao.insertTag(tag)
-        tagDao.deleteTag(tag)
-        val retrievedTags = tagDao.getAllTags().first()
-        assertFalse(retrievedTags.contains(tag))
     }
 
     @Test

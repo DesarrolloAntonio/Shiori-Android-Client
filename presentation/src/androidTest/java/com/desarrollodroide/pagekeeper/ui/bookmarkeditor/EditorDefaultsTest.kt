@@ -101,7 +101,7 @@ class EditorDefaultsTest {
 
         ActivityScenario.launch<BookmarkEditorActivity>(shareIntent()).use {
             assertDefaultsShown(title = "Save to Shiori")
-            assertTrue(runBlocking { bookmarksDao.isEmpty() })
+            assertTrue(runBlocking { bookmarksDao.getAll().first().isEmpty() })
         }
     }
 
@@ -121,7 +121,7 @@ class EditorDefaultsTest {
 
     private fun waitForSavedBookmark(): BookmarkEntity? = runBlocking {
         withTimeoutOrNull(5_000) {
-            while (bookmarksDao.isEmpty()) delay(50)
+            while (bookmarksDao.getAll().first().isEmpty()) delay(50)
             bookmarksDao.getAll().first().single()
         }
     }
@@ -156,6 +156,6 @@ class EditorDefaultsTest {
             }
         }
 
-        assertTrue("a bookmark was stored", runBlocking { bookmarksDao.isEmpty() })
+        assertTrue("a bookmark was stored", runBlocking { bookmarksDao.getAll().first().isEmpty() })
     }
 }

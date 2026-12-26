@@ -55,7 +55,6 @@ class BookmarkItemLayoutTest {
                         BookmarkItem(
                             getBookmark = { bookmark(hasEbook = index % 2 == 0, id = 100 + index) },
                             serverURL = "",
-                            xSessionId = "",
                             token = "",
                             actions = noopActions,
                             viewType = BookmarkViewType.FULL,
@@ -78,7 +77,6 @@ class BookmarkItemLayoutTest {
                         BookmarkItem(
                             getBookmark = { bookmark(hasEbook = true, id = 1) },
                             serverURL = "",
-                            xSessionId = "",
                             token = "",
                             actions = noopActions,
                             viewType = BookmarkViewType.FULL,

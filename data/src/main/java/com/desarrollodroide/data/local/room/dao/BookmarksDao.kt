@@ -54,13 +54,6 @@ interface BookmarksDao {
   suspend fun deleteBookmarkById(bookmarkId: Int): Int
 
   /**
-   * Checks if the bookmarks table is empty.
-   * @return true if the table is empty, false otherwise.
-   */
-  @Query("SELECT (SELECT COUNT(*) FROM bookmarks) == 0")
-  suspend fun isEmpty(): Boolean
-
-  /**
    * How many bookmarks the feed is showing, as it changes. The library's header shows it.
    *
    * Paging has no total, so this repeats the feed's rules in one query: the search and the tag
@@ -189,30 +182,6 @@ interface BookmarksDao {
   suspend fun clearBookmarkTagCrossRefs()
 
   /**
-   * Inserts a list of bookmarks along with their associated tags.
-   * This method performs the following steps in a single transaction:
-   * 1. Clears existing bookmark-tag cross references
-   * 2. Deletes all existing bookmarks
-   * 3. Inserts the new bookmarks
-   * 4. Creates new bookmark-tag cross references for bookmarks with tags
-   *
-   * @param bookmarks The list of BookmarkEntity objects to insert, including their tags.
-   */
-  @Transaction
-  suspend fun insertAllWithTags(bookmarks: List<BookmarkEntity>) {
-    clearBookmarkTagCrossRefs()
-    deleteAll()
-    insertAll(bookmarks)
-    val bookmarksWithTags = bookmarks.filter { it.tags.isNotEmpty() }
-    bookmarksWithTags.forEach { bookmark ->
-      val crossRefs = bookmark.tags.map { tag ->
-        BookmarkTagCrossRef(bookmarkId = bookmark.id, tagId = tag.id)
-      }
-      insertBookmarkTagCrossRefs(crossRefs)
-    }
-  }
-
-  /**
    * Removes cached bookmarks the server no longer returned, after a full sync has upserted
    * everything it did return. Together with [insertPageWithTags] this replaces the old
    * delete-everything-then-insert approach, which lost the whole cache if a sync failed part way.
@@ -244,8 +213,8 @@ interface BookmarksDao {
   /**
    * Appends a page of bookmarks and their tag cross references in one transaction.
    *
-   * The counterpart to [insertAllWithTags] for paging: it keeps what is already cached instead of
-   * clearing it, which is what a second or later page needs.
+   * It keeps what is already cached instead of clearing it, which is what a second or later page
+   * needs.
    *
    * Also how a single bookmark is stored. The row alone is not enough: the tag filter reads the
    * cross references, so a bookmark without them is missing under its own tags.
@@ -287,16 +256,6 @@ interface BookmarksDao {
    */
   @Update
   suspend fun updateBookmark(bookmark: BookmarkEntity)
-
-  /**
-   * Retrieves a list of all bookmark IDs from the local database.
-   * This can be useful for performing operations on all bookmarks, such as
-   * deleting or updating them.
-   *
-   * @return A list of all bookmark IDs in the database.
-   */
-  @Query("SELECT id FROM bookmarks")
-  suspend fun getAllBookmarkIds(): List<Int>
 
   /**
    * Retrieves a bookmark by its ID.

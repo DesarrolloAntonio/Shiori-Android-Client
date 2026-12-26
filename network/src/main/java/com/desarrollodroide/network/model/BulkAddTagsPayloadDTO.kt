@@ -14,9 +14,4 @@ data class BulkAddTagsPayloadDTO(
     val bookmarkIds: List<Int>,
     @SerializedName("tag_ids")
     val tagIds: List<Int>? = null,
-    val tags: List<TagNameDTO>? = null,
-)
-
-data class TagNameDTO(
-    val name: String,
 )

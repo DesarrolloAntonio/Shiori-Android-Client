@@ -89,13 +89,6 @@ class BookmarksDaoTest {
     }
 
     @Test
-    fun testIsEmpty() = runBlocking {
-        assertTrue(bookmarksDao.isEmpty())
-        bookmarksDao.insertAll(listOf(bookmark))
-        assertFalse(bookmarksDao.isEmpty())
-    }
-
-    @Test
     fun testGetPagingBookmarksWithoutTags() = runBlocking {
         bookmarksDao.insertAll(listOf(bookmark))
         val pagingSource = bookmarksDao.getPagingBookmarksWithoutTags("Test")
@@ -136,7 +129,7 @@ class BookmarksDaoTest {
      */
     @Test
     fun pagingSearchCombinesWithATagFilter() = runBlocking {
-        bookmarksDao.insertAllWithTags(
+        bookmarksDao.insertPageWithTags(
             listOf(
                 bookmark.copy(id = 1, title = "Tagged and matching", tags = listOf(tag)),
                 bookmark.copy(id = 2, title = "Matching but untagged", tags = listOf()),
@@ -167,7 +160,7 @@ class BookmarksDaoTest {
     @Test
     fun plainUpdateLeavesTagCrossRefsStale() = runBlocking {
         val other = Tag(id = 2, name = "Other Tag")
-        bookmarksDao.insertAllWithTags(listOf(bookmark.copy(tags = listOf(tag))))
+        bookmarksDao.insertPageWithTags(listOf(bookmark.copy(tags = listOf(tag))))
 
         bookmarksDao.updateBookmark(bookmark.copy(tags = listOf(other)))
 
@@ -182,7 +175,7 @@ class BookmarksDaoTest {
     @Test
     fun updateWithTagsReplacesTheCrossRefs() = runBlocking {
         val other = Tag(id = 2, name = "Other Tag")
-        bookmarksDao.insertAllWithTags(listOf(bookmark.copy(tags = listOf(tag))))
+        bookmarksDao.insertPageWithTags(listOf(bookmark.copy(tags = listOf(tag))))
 
         bookmarksDao.updateBookmarkWithTags(bookmark.copy(tags = listOf(other)))
 
@@ -214,9 +207,9 @@ class BookmarksDaoTest {
     }
 
     @Test
-    fun testInsertAllWithTags() = runBlocking {
+    fun testInsertPageWithTags() = runBlocking {
         val bookmarkWithTag = bookmark.copy(tags = listOf(tag))
-        bookmarksDao.insertAllWithTags(listOf(bookmarkWithTag))
+        bookmarksDao.insertPageWithTags(listOf(bookmarkWithTag))
         val retrievedBookmarks = bookmarksDao.getAll().first()
         assertEquals(1, retrievedBookmarks.size)
         assertEquals(1, retrievedBookmarks[0].tags.size)
@@ -226,7 +219,7 @@ class BookmarksDaoTest {
     @Test
     fun testUpdateBookmarkWithTags(): Unit = runBlocking {
         // Insert the initial bookmark
-        bookmarksDao.insertAllWithTags(listOf(bookmark))
+        bookmarksDao.insertPageWithTags(listOf(bookmark))
 
         // Create an updated version of the bookmark with changed fields
         val updatedTag = Tag(id = 2, name = "Updated Tag")
@@ -332,14 +325,7 @@ class BookmarksDaoTest {
 
         bookmarksDao.deleteBookmarksNotIn(listOf(1_200))
 
-        assertEquals(listOf(1_200), bookmarksDao.getAllBookmarkIds())
-    }
-
-    @Test
-    fun testGetAllBookmarkIds() = runBlocking {
-        bookmarksDao.insertAll(listOf(bookmark, bookmark.copy(id = 2)))
-        val bookmarkIds = bookmarksDao.getAllBookmarkIds()
-        assertEquals(listOf(1, 2), bookmarkIds)
+        assertEquals(listOf(1_200), bookmarksDao.getAll().first().map { it.id })
     }
 
     @Test
@@ -359,7 +345,7 @@ class BookmarksDaoTest {
     fun countShownCountsWhatTheFeedShows() = runBlocking {
         val android = Tag(id = 1, name = "android")
         val hidden = Tag(id = 2, name = "hidden")
-        bookmarksDao.insertAllWithTags(
+        bookmarksDao.insertPageWithTags(
             listOf(
                 bookmark.copy(id = 1, title = "Compose tips", tags = listOf(android)),
                 bookmark.copy(id = 2, title = "Kotlin", tags = listOf(android, hidden)),

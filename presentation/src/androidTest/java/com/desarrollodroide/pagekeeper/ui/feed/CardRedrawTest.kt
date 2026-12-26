@@ -74,7 +74,6 @@ class CardRedrawTest {
                 BookmarkItem(
                     getBookmark = { bookmark },
                     serverURL = "http://test",
-                    xSessionId = "",
                     token = "",
                     viewType = viewType,
                     actions = noActions,

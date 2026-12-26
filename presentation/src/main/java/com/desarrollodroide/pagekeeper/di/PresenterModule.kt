@@ -73,11 +73,9 @@ fun presenterModule() = module {
     viewModel {
         BookmarkViewModel(
             bookmarkDatabase = get(),
-            bookmarksRepository = get(),
             bookmarkAdditionUseCase = get(),
             editBookmarkUseCase = get(),
-            userPreferences = get(),
-            settingsPreferenceDataSource =  get(),
+            settingsPreferenceDataSource = get(),
         )
     }
 
@@ -85,7 +83,6 @@ fun presenterModule() = module {
         ReadableContentViewModel(
             getBookmarkReadableContentUseCase = get(),
             settingsPreferenceDataSource = get(),
-            bookmarksDao = get(),
             bookmarkHtmlDao = get(),
         )
     }

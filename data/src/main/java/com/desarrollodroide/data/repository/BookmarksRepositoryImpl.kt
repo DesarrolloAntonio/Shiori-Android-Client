@@ -26,7 +26,6 @@ import com.desarrollodroide.network.model.BulkAddTagsPayloadDTO
 import com.desarrollodroide.network.model.BookmarksDTO
 import com.desarrollodroide.network.model.ReadableContentResponseDTO
 import com.desarrollodroide.network.model.TagDTO
-import com.desarrollodroide.network.retrofit.NetworkBoundResource
 import com.desarrollodroide.network.retrofit.NetworkNoCacheResource
 import com.desarrollodroide.network.retrofit.RetrofitNetwork
 import kotlinx.coroutines.Dispatchers
@@ -74,33 +73,6 @@ class BookmarksRepositoryImpl(
         onlyHiddenTag = showOnlyHiddenTag,
         hiddenTagId = tagToHide?.id,
     )
-
-    override fun getBookmarks(
-        xSession: String,
-        serverUrl: String
-    ) = object :
-        NetworkBoundResource<BookmarksDTO, List<Bookmark>>(errorHandler = errorHandler) {
-
-        override suspend fun saveRemoteData(response: BookmarksDTO) {
-            response.resolvedBookmarks()?.map { it.toEntityModel() }?.let { bookmarksList ->
-                // One transaction: a crash between the delete and the insert used to leave the
-                // user with an empty cache and nothing to read offline.
-                bookmarksDao.insertAllWithTags(bookmarksList)
-            }
-        }
-
-        override fun fetchFromLocal() = bookmarksDao.getAll().map { bookmarks ->
-            bookmarks.map { it.toDomainModel() }
-        }
-
-        override suspend fun fetchFromRemote() = apiService.getBookmarks(
-            xSessionId = xSession,
-            url = "${serverUrl.removeTrailingSlash()}/api/bookmarks"
-        )
-
-        override fun shouldFetch(data: List<Bookmark>?) = true
-
-    }.asFlow().flowOn(Dispatchers.IO)
 
     /**
      * Retrieves a paginated list of bookmarks from the local database using Room and Paging.

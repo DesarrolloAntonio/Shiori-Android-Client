@@ -62,7 +62,6 @@ typealias GetBookmark = () -> Bookmark
 fun BookmarkItem(
     getBookmark: GetBookmark,
     serverURL: String,
-    xSessionId: String,
     token: String,
     actions: BookmarkActions,
     viewType: BookmarkViewType,
@@ -113,7 +112,6 @@ fun BookmarkItem(
             BookmarkViewType.FULL -> FullBookmarkView(
                 getBookmark = getBookmark,
                 serverURL = serverURL,
-                xSessionId = xSessionId,
                 token = token,
                 actions = actions,
                 isRefreshing = isRefreshing,
@@ -123,7 +121,6 @@ fun BookmarkItem(
             BookmarkViewType.SMALL -> SmallBookmarkView(
                 getBookmark = getBookmark,
                 serverURL = serverURL,
-                xSessionId = xSessionId,
                 token = token,
                 actions = actions,
                 isRefreshing = isRefreshing,
@@ -190,7 +187,6 @@ private fun BookmarkItemPreview() {
             BookmarkItem(
                 getBookmark = { mockBookmark },
                 serverURL = "",
-                xSessionId = "",
                 token = "",
                 actions = actions,
                 viewType = BookmarkViewType.FULL
@@ -198,7 +194,6 @@ private fun BookmarkItemPreview() {
             BookmarkItem(
                 getBookmark = { mockBookmark },
                 serverURL = "",
-                xSessionId = "",
                 token = "",
                 actions = actions,
                 viewType = BookmarkViewType.SMALL
