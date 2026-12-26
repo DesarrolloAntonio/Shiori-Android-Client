@@ -153,4 +153,70 @@ class FeedCardActionsTest {
         rule.onNodeWithText("Add tags").assertExists()
         rule.onNodeWithText("Update").assertDoesNotExist()
     }
+
+    /** What an account that is not an administrator gets: the server refuses it all three. */
+    private val readOnly = actions.copy(onEditBookmark = null, onDeleteBookmark = null, onClickSync = null)
+
+    @Test
+    fun aFullCardOnlySharesForAnAccountThatCannotChangeIt() {
+        showFeed(tagged, actions = readOnly)
+
+        rule.onNodeWithContentDescription("Share").assertExists()
+        rule.onNodeWithContentDescription("Edit").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Delete").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCompactCardOnlySharesForAnAccountThatCannotChangeIt() {
+        showFeed(tagged, viewType = BookmarkViewType.SMALL, actions = readOnly)
+
+        rule.onNodeWithContentDescription("More actions").performClick()
+
+        rule.onNodeWithText("Share").assertExists()
+        rule.onNodeWithText("Edit").assertDoesNotExist()
+        rule.onNodeWithText("Delete").assertDoesNotExist()
+    }
+
+    /** Tags can still be added: that one the server takes from every account. */
+    @Test
+    fun theSelectionOnlyAddsTagsForAnAccountThatCannotChangeIt() {
+        rule.setContent { ShioriTheme { SelectionToolbar(onAddTags = {}, onUpdate = null, onDelete = null) } }
+
+        rule.onNodeWithText("Add tags").assertExists()
+        rule.onNodeWithText("Delete").assertDoesNotExist()
+    }
+
+    private fun showToolbar(onAddClick: (() -> Unit)?) = rule.setContent {
+        ShioriTheme {
+            LibraryToolbar(
+                onAddClick = onAddClick, onTagsClick = {}, onSyncClick = {}, onSettingsClick = {}, pendingJobs = emptyList(),
+            )
+        }
+    }
+
+    @Test
+    fun theLibraryHasNoAddButtonForAnAccountThatCannotAdd() {
+        showToolbar(onAddClick = null)
+
+        rule.onNodeWithContentDescription("Settings").assertExists()
+        rule.onNodeWithContentDescription("Add bookmark").assertDoesNotExist()
+    }
+
+    @Test
+    fun theLibraryHasTheAddButtonForWhoCan() {
+        showToolbar(onAddClick = { log += "add" })
+
+        rule.onNodeWithContentDescription("Add bookmark").performClick()
+
+        assertEquals(listOf("add"), log)
+    }
+
+    /** It pointed at a button that is not there for them. */
+    @Test
+    fun anEmptyLibraryDoesNotSuggestAddingToWhoCannot() {
+        rule.setContent { ShioriTheme { NoContentView(canAdd = false, onRefresh = {}) } }
+
+        rule.onNodeWithText("No bookmarks yet").assertExists()
+        rule.onNodeWithText("+ button", substring = true).assertDoesNotExist()
+    }
 }

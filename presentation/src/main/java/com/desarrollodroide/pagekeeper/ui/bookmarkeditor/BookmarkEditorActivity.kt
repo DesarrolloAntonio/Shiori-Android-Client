@@ -50,6 +50,7 @@ class BookmarkEditorActivity : ComponentActivity() {
         val mode = intent.getStringExtra(EXTRA_MODE)
         if (mode == BookmarkEditorType.ADD_MANUALLY.name) {
             lifecycleScope.launch {
+                if (!bookmarkViewModel.canAddBookmarks()) return@launch refuseToAdd()
                 bookmarkViewModel.awaitDefaults()
                 setupBookmarkEditor(BookmarkEditorType.ADD_MANUALLY, "", "")
             }
@@ -86,6 +87,7 @@ class BookmarkEditorActivity : ComponentActivity() {
         lifecycleScope.launch {
             if (sharedUrl.isNotEmpty()) {
                 if (bookmarkViewModel.userHasSession()) {
+                    if (!bookmarkViewModel.canAddBookmarks()) return@launch refuseToAdd()
                     bookmarkViewModel.awaitDefaults()
                     if (bookmarkViewModel.autoAddBookmark) {
                         // Closing the activity ends the view model's scope, and the save with it.
@@ -146,6 +148,11 @@ class BookmarkEditorActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun refuseToAdd() {
+        Toast.makeText(this, "Only an administrator's account can add bookmarks to this server", Toast.LENGTH_LONG).show()
+        finish()
     }
 
     private fun startMainActivity() {

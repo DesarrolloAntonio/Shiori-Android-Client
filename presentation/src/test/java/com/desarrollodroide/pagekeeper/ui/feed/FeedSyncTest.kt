@@ -578,7 +578,7 @@ class FeedSyncTest {
         val vm = viewModel()
         testScheduler.advanceUntilIdle()
 
-        assertEquals(false, vm.canUpdateCache.value)
+        assertEquals(false, vm.canChangeBookmarks.value)
     }
 
     @Test
@@ -588,7 +588,7 @@ class FeedSyncTest {
             val vm = viewModel()
             testScheduler.advanceUntilIdle()
 
-            assertEquals(true, vm.canUpdateCache.value, "id $id, owner $owner")
+            assertEquals(true, vm.canChangeBookmarks.value, "id $id, owner $owner")
         }
     }
 

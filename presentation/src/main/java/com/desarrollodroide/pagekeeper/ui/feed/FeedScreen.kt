@@ -96,7 +96,7 @@ fun FeedScreen(
     val refreshingIds by feedViewModel.refreshingBookmarks.collectAsStateWithLifecycle()
     val settledIds by feedViewModel.settledEmptyBookmarks.collectAsStateWithLifecycle()
 
-    val canUpdateCache by feedViewModel.canUpdateCache.collectAsStateWithLifecycle()
+    val canChangeBookmarks by feedViewModel.canChangeBookmarks.collectAsStateWithLifecycle()
 
     val actions = FeedActions(
         goToLogin = {
@@ -109,11 +109,11 @@ fun FeedScreen(
         onRefreshFeed = {
             feedViewModel.refreshFeed()
         },
-        onEditBookmark = { bookmark ->
+        onEditBookmark = whenAllowed(canChangeBookmarks) { bookmark ->
             feedViewModel.bookmarkSelected.value = bookmark
             feedViewModel.showBookmarkEditorScreen.value = true
         },
-        onDeleteBookmark = { bookmark ->
+        onDeleteBookmark = whenAllowed(canChangeBookmarks) { bookmark ->
             feedViewModel.bookmarkToDelete.value = bookmark
             feedViewModel.showDeleteConfirmationDialog.value = true
         },
@@ -123,13 +123,9 @@ fun FeedScreen(
         onBookmarkEpub = { bookmark ->
             feedViewModel.downloadFile(bookmark)
         },
-        onClickSync = if (canUpdateCache) {
-            { bookmark ->
-                feedViewModel.bookmarkToUpdateCache.value = bookmark
-                feedViewModel.showSyncDialog.value = true
-            }
-        } else {
-            null
+        onClickSync = whenAllowed(canChangeBookmarks) { bookmark ->
+            feedViewModel.bookmarkToUpdateCache.value = bookmark
+            feedViewModel.showSyncDialog.value = true
         },
         onRefreshBookmark = { bookmark ->
             feedViewModel.refreshBookmark(bookmark)
@@ -354,20 +350,23 @@ private fun EmptyView(actions: FeedActions, isFiltered: Boolean, onClearFilters:
         if (isFiltered) {
             NoMatchesView(onClearFilters = onClearFilters)
         } else {
-            NoContentView(onRefresh = actions.onRefreshFeed)
+            NoContentView(canAdd = actions.onEditBookmark != null, onRefresh = actions.onRefreshFeed)
         }
     }
 }
+
+/** An action, or null for an account that is not allowed it. */
+private fun whenAllowed(allowed: Boolean, action: (Bookmark) -> Unit): ((Bookmark) -> Unit)? = action.takeIf { allowed }
 
 data class FeedActions(
     val goToLogin: () -> Unit,
     val onBookmarkSelect: (Bookmark) -> Unit,
     val onRefreshFeed: () -> Unit,
-    val onEditBookmark: (Bookmark) -> Unit,
-    val onDeleteBookmark: (Bookmark) -> Unit,
+    /** Edit, delete and update are null when the account cannot, and then nothing offers them. */
+    val onEditBookmark: ((Bookmark) -> Unit)?,
+    val onDeleteBookmark: ((Bookmark) -> Unit)?,
     val onShareBookmark: (Bookmark) -> Unit,
     val onBookmarkEpub: (Bookmark) -> Unit,
-    /** Null when the account cannot update, and then nothing offers it. */
     val onClickSync: ((Bookmark) -> Unit)?,
     val onClearError: () -> Unit,
     val onToggleSelection: (Bookmark) -> Unit = {},

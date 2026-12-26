@@ -1,5 +1,6 @@
 package com.desarrollodroide.pagekeeper.ui.bookmarkeditor
 
+import androidx.lifecycle.Lifecycle
 import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.assertIsOff
@@ -16,6 +17,7 @@ import com.desarrollodroide.data.local.room.dao.BookmarksDao
 import com.desarrollodroide.data.local.room.entity.BookmarkEntity
 import com.desarrollodroide.data.mapper.toProtoEntity
 import com.desarrollodroide.data.repository.SyncWorks
+import com.desarrollodroide.network.model.AccountDTO
 import com.desarrollodroide.network.model.SessionDTO
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -132,5 +134,28 @@ class EditorDefaultsTest {
 
     private companion object {
         const val SHARED_URL = "https://example.com/?qa=share"
+    }
+
+    /** The editor opened, and what was saved there could only fail. */
+    @Test
+    fun anAccountThatCannotAddGetsNoEditor() {
+        runBlocking {
+            settings.setAutoAddBookmark(true)
+            settings.saveUser(
+                session = SessionDTO(
+                    session = "qa-session", token = "qa-token", account = AccountDTO(id = 3, userName = "guest", isOwner = false),
+                ).toProtoEntity(),
+                serverUrl = "http://127.0.0.1:9",
+                password = "",
+            )
+        }
+
+        listOf(shareIntent(), BookmarkEditorActivity.createManualIntent(context)).forEach { intent ->
+            ActivityScenario.launch<BookmarkEditorActivity>(intent).use { scenario ->
+                rule.waitUntil(5_000) { scenario.state == Lifecycle.State.DESTROYED }
+            }
+        }
+
+        assertTrue("a bookmark was stored", runBlocking { bookmarksDao.isEmpty() })
     }
 }

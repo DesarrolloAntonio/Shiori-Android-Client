@@ -148,14 +148,16 @@ private fun BookmarkOverflowMenu(
             expanded = expanded.value,
             onDismissRequest = { expanded.value = false }
         ) {
-            DropdownMenuItem(
-                text = { Text("Edit") },
-                onClick = {
-                    expanded.value = false
-                    actions.onClickEdit(getBookmark)
-                },
-                leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }
-            )
+            actions.onClickEdit?.let { edit ->
+                DropdownMenuItem(
+                    text = { Text("Edit") },
+                    onClick = {
+                        expanded.value = false
+                        edit(getBookmark)
+                    },
+                    leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) }
+                )
+            }
             if (hasEbook) {
                 DropdownMenuItem(
                     text = { Text("Epub") },
@@ -187,18 +189,20 @@ private fun BookmarkOverflowMenu(
                 )
             }
             // Last and in the error colour, as on the full card: the one item that can't be undone.
-            DropdownMenuItem(
-                text = { Text("Delete") },
-                onClick = {
-                    expanded.value = false
-                    actions.onClickDelete(getBookmark)
-                },
-                leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
-                colors = MenuDefaults.itemColors(
-                    textColor = MaterialTheme.colorScheme.error,
-                    leadingIconColor = MaterialTheme.colorScheme.error,
-                ),
-            )
+            actions.onClickDelete?.let { delete ->
+                DropdownMenuItem(
+                    text = { Text("Delete") },
+                    onClick = {
+                        expanded.value = false
+                        delete(getBookmark)
+                    },
+                    leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
+                    colors = MenuDefaults.itemColors(
+                        textColor = MaterialTheme.colorScheme.error,
+                        leadingIconColor = MaterialTheme.colorScheme.error,
+                    ),
+                )
+            }
         }
     }
 }

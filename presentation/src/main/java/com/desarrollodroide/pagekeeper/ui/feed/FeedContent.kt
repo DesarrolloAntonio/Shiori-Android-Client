@@ -181,8 +181,8 @@ fun FeedContent(
                         isRefreshing = bookmark.id in refreshingIds,
                         hasSettledEmpty = bookmark.id in settledIds,
                         actions = BookmarkActions(
-                            onClickEdit = { getBookmark -> actions.onEditBookmark(getBookmark()) },
-                            onClickDelete = { getBookmark -> actions.onDeleteBookmark(getBookmark()) },
+                            onClickEdit = actions.onEditBookmark?.let { edit -> { getBookmark -> edit(getBookmark()) } },
+                            onClickDelete = actions.onDeleteBookmark?.let { delete -> { getBookmark -> delete(getBookmark()) } },
                             onClickShare = { getBookmark -> actions.onShareBookmark(getBookmark()) },
                             onClickBookmark = { getBookmark -> actions.onBookmarkSelect(getBookmark()) },
                             onClickEpub = { getBookmark -> actions.onBookmarkEpub(getBookmark()) },

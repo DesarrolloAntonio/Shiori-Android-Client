@@ -39,6 +39,7 @@ import com.desarrollodroide.pagekeeper.ui.theme.ShioriTheme
 /** The library with nothing in it at all: how to add the first bookmark, and a way to check again. */
 @Composable
 fun NoContentView(
+    canAdd: Boolean = true,
     modifier: Modifier = Modifier,
     onRefresh: () -> Unit,
 ) {
@@ -46,7 +47,11 @@ fun NoContentView(
         modifier = modifier,
         icon = Icons.Outlined.BookmarkBorder,
         title = "No bookmarks yet",
-        body = "Share a link to Shiori from any app, or add one with the + button below.",
+        body = if (canAdd) {
+            "Share a link to Shiori from any app, or add one with the + button below."
+        } else {
+            "Nothing has been saved on this server. Only an administrator's account can add bookmarks."
+        },
         actionIcon = Icons.Outlined.Refresh,
         actionLabel = "Refresh",
         onAction = onRefresh,

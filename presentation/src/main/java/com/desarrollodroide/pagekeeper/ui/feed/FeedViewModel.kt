@@ -137,8 +137,12 @@ class FeedViewModel(
         .distinctUntilChanged()
     private var isInitialized = false
 
-    /** The server only updates a bookmark's copy for an administrator. */
-    val canUpdateCache: StateFlow<Boolean> = settingsPreferenceDataSource.getUser()
+    /**
+     * Whether this account can add, edit, delete or update bookmarks. Shiori takes all of it from an
+     * administrator only, and refuses the rest by dropping the connection: the change was retried
+     * for minutes and ended in a "Failed" with no reason.
+     */
+    val canChangeBookmarks: StateFlow<Boolean> = settingsPreferenceDataSource.getUser()
         .map { !it.account.isKnownNotAdmin }
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 

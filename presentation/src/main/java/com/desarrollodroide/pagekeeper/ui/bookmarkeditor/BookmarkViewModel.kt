@@ -124,6 +124,9 @@ class BookmarkViewModel(
         }
     }
 
+    /** Shiori takes a new bookmark from an administrator only, and drops the connection on anybody else. */
+    suspend fun canAddBookmarks(): Boolean = !userPreferences.getUser().first().account.isKnownNotAdmin
+
     fun userHasSession() = runBlocking {
         userPreferences.getUser().first().hasSession()
     }

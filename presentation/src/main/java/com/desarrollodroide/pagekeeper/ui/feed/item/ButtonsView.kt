@@ -46,7 +46,9 @@ fun ButtonsView(
     val bookmark = getBookmark()
 
     val items = buildList {
-        add(CardAction("Edit", rememberVectorPainter(Icons.Outlined.Edit)) { actions.onClickEdit(getBookmark) })
+        actions.onClickEdit?.let { edit ->
+            add(CardAction("Edit", rememberVectorPainter(Icons.Outlined.Edit)) { edit(getBookmark) })
+        }
         add(CardAction("Share", rememberVectorPainter(Icons.Outlined.Share)) { actions.onClickShare(getBookmark) })
         if (bookmark.hasEbook) {
             add(CardAction("Epub", painterResource(id = R.drawable.ic_book)) { actions.onClickEpub(getBookmark) })
@@ -55,13 +57,15 @@ fun ButtonsView(
         if (onClickSync != null && !bookmark.id.isTimestampId()) {
             add(CardAction("Update", rememberVectorPainter(Icons.Outlined.CloudUpload)) { onClickSync(getBookmark) })
         }
-        add(
-            CardAction(
-                description = "Delete",
-                icon = rememberVectorPainter(Icons.Outlined.Delete),
-                tint = MaterialTheme.colorScheme.error,
-            ) { actions.onClickDelete(getBookmark) }
-        )
+        actions.onClickDelete?.let { delete ->
+            add(
+                CardAction(
+                    description = "Delete",
+                    icon = rememberVectorPainter(Icons.Outlined.Delete),
+                    tint = MaterialTheme.colorScheme.error,
+                ) { delete(getBookmark) }
+            )
+        }
     }
 
     Row(

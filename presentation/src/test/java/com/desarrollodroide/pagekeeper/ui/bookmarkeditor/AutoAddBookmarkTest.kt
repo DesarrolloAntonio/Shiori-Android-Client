@@ -3,6 +3,8 @@ package com.desarrollodroide.pagekeeper.ui.bookmarkeditor
 import com.desarrollodroide.data.local.preferences.SettingsPreferenceDataSource
 import com.desarrollodroide.data.local.room.dao.BookmarksDao
 import com.desarrollodroide.domain.usecase.AddBookmarkUseCase
+import com.desarrollodroide.model.Account
+import com.desarrollodroide.model.User
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -74,5 +76,31 @@ class AutoAddBookmarkTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(1, saved)
+    }
+
+    private fun signedInAs(id: Int, owner: Boolean) = settings.stub {
+        on { getUser() } doReturn flowOf(
+            User(
+                session = "s", token = "t",
+                account = Account(id = id, userName = "qa", password = "", owner = owner, serverUrl = "http://test.com"),
+            )
+        )
+    }
+
+    /** Shiori drops the connection on it, and the link ended in a "Failed" minutes after "Bookmark saved". */
+    @Test
+    fun `an account that is not an administrator cannot add a bookmark`() = runTest(dispatcher) {
+        signedInAs(id = 3, owner = false)
+
+        assertEquals(false, viewModel().canAddBookmarks())
+    }
+
+    @Test
+    fun `an administrator can, and so can an account that is not known`() = runTest(dispatcher) {
+        listOf(1 to true, -1 to false).forEach { (id, owner) ->
+            signedInAs(id, owner)
+
+            assertEquals(true, viewModel().canAddBookmarks(), "id $id, owner $owner")
+        }
     }
 }

@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -70,11 +71,13 @@ import com.desarrollodroide.pagekeeper.ui.theme.ShioriTheme
  * Sync is always here, where the app bar only showed it while something was queued: the sheet is
  * also the place to see that nothing is waiting, and a button that comes and goes moves the others
  * around under the finger.
+ *
+ * [onAddClick] is null when the account cannot add bookmarks, and then the button is not there.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LibraryToolbar(
-    onAddClick: () -> Unit,
+    onAddClick: (() -> Unit)?,
     onTagsClick: () -> Unit,
     onSyncClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -83,6 +86,21 @@ internal fun LibraryToolbar(
     scrollBehavior: FloatingToolbarScrollBehavior? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val tools: @Composable RowScope.() -> Unit = {
+        ToolbarButton(icon = Icons.Outlined.Sell, description = "Tags", onClick = onTagsClick)
+        SyncButton(pendingJobs = pendingJobs, onClick = onSyncClick)
+        ToolbarButton(icon = Icons.Outlined.Settings, description = "Settings", onClick = onSettingsClick)
+    }
+    if (onAddClick == null) {
+        HorizontalFloatingToolbar(
+            expanded = true,
+            modifier = modifier,
+            colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+            scrollBehavior = scrollBehavior,
+            content = tools,
+        )
+        return
+    }
     HorizontalFloatingToolbar(
         expanded = true,
         floatingActionButton = {
@@ -97,11 +115,8 @@ internal fun LibraryToolbar(
         modifier = modifier,
         colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
         scrollBehavior = scrollBehavior,
-    ) {
-        ToolbarButton(icon = Icons.Outlined.Sell, description = "Tags", onClick = onTagsClick)
-        SyncButton(pendingJobs = pendingJobs, onClick = onSyncClick)
-        ToolbarButton(icon = Icons.Outlined.Settings, description = "Settings", onClick = onSettingsClick)
-    }
+        content = tools,
+    )
 }
 
 /** A toolbar icon that squares off while it is pressed: the Expressive way of showing the touch. */
@@ -128,14 +143,15 @@ internal val LocalToolbarScrollConnection = staticCompositionLocalOf<NestedScrol
 /**
  * What can be done to the picked bookmarks, in the place the library's tools float: add tags,
  * update their cache, delete them. Labelled, unlike the library's tools, because these act on
- * several bookmarks at once and a wrong guess costs more. [onUpdate] is null when the account cannot.
+ * several bookmarks at once and a wrong guess costs more. [onUpdate] and [onDelete] are null when the
+ * account cannot; adding tags is open to every account.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SelectionToolbar(
     onAddTags: () -> Unit,
     onUpdate: (() -> Unit)?,
-    onDelete: () -> Unit,
+    onDelete: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -151,13 +167,15 @@ internal fun SelectionToolbar(
         if (onUpdate != null) {
             SelectionAction(icon = Icons.Outlined.CloudUpload, label = "Update", onClick = onUpdate)
         }
-        SelectionAction(
-            icon = Icons.Outlined.Delete,
-            label = "Delete",
-            onClick = onDelete,
-            containerColor = scheme.error,
-            contentColor = scheme.onError,
-        )
+        if (onDelete != null) {
+            SelectionAction(
+                icon = Icons.Outlined.Delete,
+                label = "Delete",
+                onClick = onDelete,
+                containerColor = scheme.error,
+                contentColor = scheme.onError,
+            )
+        }
     }
 }
 

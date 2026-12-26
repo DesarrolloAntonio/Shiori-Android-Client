@@ -36,13 +36,13 @@ import com.desarrollodroide.model.Tag
 import com.desarrollodroide.pagekeeper.ui.theme.ShioriTheme
 
 data class BookmarkActions(
-    val onClickEdit: (GetBookmark) -> Unit,
-    val onClickDelete: (GetBookmark) -> Unit,
+    /** Edit, delete and update are null when the account cannot, and then the card does not offer them. */
+    val onClickEdit: ((GetBookmark) -> Unit)?,
+    val onClickDelete: ((GetBookmark) -> Unit)?,
     val onClickShare: (GetBookmark) -> Unit,
     val onClickCategory: (Tag) -> Unit,
     val onClickBookmark: (GetBookmark) -> Unit,
     val onClickEpub: (GetBookmark) -> Unit,
-    /** Null when the account cannot update, and then the card does not offer it. */
     val onClickSync: ((GetBookmark) -> Unit)?,
     val onToggleSelection: (Int) -> Unit = {},
     /** Re-fetch just this bookmark; what the pending banner offers. */
