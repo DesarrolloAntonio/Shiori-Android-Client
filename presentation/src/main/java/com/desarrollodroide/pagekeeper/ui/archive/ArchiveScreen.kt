@@ -260,7 +260,7 @@ private fun ArchiveWebView(
     AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
 }
 
-/** Shiori 1.8 sends a refused session to its root with `?dst=`, older versions to `/login`. */
+/** Shiori 1.7.4 and later send a refused session to their root with `?dst=`, 1.6 to `/login`. */
 private fun blockedMessage(url: String): String =
     if (url.contains("dst=") || url.contains("/login")) SESSION_PROBLEM else "That link can't be opened here."
 

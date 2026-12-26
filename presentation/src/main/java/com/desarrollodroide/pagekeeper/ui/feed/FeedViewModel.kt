@@ -266,9 +266,8 @@ class FeedViewModel(
      * Walks every page of the server and writes them as they arrive.
      *
      * A sync already in flight is left to finish rather than joined by a second one. Pull to
-     * refresh, editing a bookmark, adding tags to a selection and the initial load all land here,
-     * and each one walks the whole library, so overlapping calls mean duplicate requests and two
-     * writers on the same tables.
+     * refresh and the initial load both land here, and each one walks the whole library, so
+     * overlapping calls mean duplicate requests and two writers on the same tables.
      */
     private fun retrieveAllRemoteBookmarks() {
         if (syncJob?.isActive == true) {

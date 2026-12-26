@@ -215,7 +215,7 @@ class SyncWorker(
     /**
      * Retry, but not for ever.
      *
-     * WorkManager backs off exponentially and keeps a job alive across reboots, so a permanently
+     * WorkManager waits longer each time and keeps a job alive across reboots, so a permanently
      * failing operation used to retry until the user cleared the app data, waking the radio each
      * time. Anything still failing after this many attempts is not transient.
      */
@@ -266,5 +266,5 @@ class SyncWorker(
 fun hasRunOutOfAttempts(runAttemptCount: Int, maxAttempts: Int = MAX_SYNC_ATTEMPTS): Boolean =
     runAttemptCount + 1 >= maxAttempts
 
-/** Roughly ten minutes of exponential backoff before a failing operation is dropped. */
+/** Waits of 10, 20, 30 and 40 seconds between them: under two minutes before a failing operation is dropped. */
 const val MAX_SYNC_ATTEMPTS = 5

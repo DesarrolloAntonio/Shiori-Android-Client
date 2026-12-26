@@ -17,10 +17,10 @@ class AddBookmarkUseCase(
         //
         // This used to generate a timestamp here while Bookmark's secondary constructor had
         // already generated its own, then store the row under this one and schedule the sync with
-        // the other. The two agree only while both calls land in the same second. When they
-        // straddle a tick the worker looks up an id that was never stored, throws
-        // BookmarkNotFoundException and retries for as long as WorkManager lets it, and the
-        // bookmark never reaches the server.
+        // the other. The two agreed only while both calls landed in the same second. When they
+        // straddled a tick the worker looked up an id that was never stored. It takes a missing
+        // row for a deleted bookmark and finishes, so the bookmark never reached the server and
+        // nothing said so.
         //
         // It also fixes the unique work name. That is built from the id, so with a stale id every
         // create queued as sync_bookmark_CREATE_<same value> and ExistingWorkPolicy.REPLACE

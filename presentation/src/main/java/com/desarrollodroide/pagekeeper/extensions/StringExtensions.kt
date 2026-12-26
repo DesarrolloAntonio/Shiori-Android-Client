@@ -6,7 +6,7 @@ package com.desarrollodroide.pagekeeper.extensions
  * @return True if the string contains more than half Arabic characters, false otherwise.
  */
 fun String.isRTLText(): Boolean {
-    // Take the first 20 characters of the string
+    // Take the first 100 characters of the string
     val textSample = this.take(100)
 
     // Count the number of Arabic characters in the sample

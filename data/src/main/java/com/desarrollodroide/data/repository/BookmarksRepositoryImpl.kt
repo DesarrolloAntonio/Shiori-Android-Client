@@ -144,8 +144,7 @@ class BookmarksRepositoryImpl(
      * - SyncStatus.Completed(totalBookmarks: Int): When all bookmarks have been successfully synced.
      * - SyncStatus.Error(error: Result.ErrorType): If an error occurs during the sync process.
      *
-     * Note: This method performs a complete sync independently of RemoteMediator.
-     * Use it for full synchronization when RemoteMediator's on-demand loading is insufficient.
+     * The list on screen does not wait for it: it pages from Room, which this fills.
      */
     override suspend fun syncAllBookmarks(
         xSession: String,
@@ -302,14 +301,9 @@ class BookmarksRepositoryImpl(
     }
 
     /**
-     * Deletes a bookmark from the remote server.
-     * The method uses a NetworkNoCacheResource to handle the network operation and error handling.
+     * Deletes a bookmark from the server. The row on this device is already gone by then.
      *
-     * @param xSession The session token for authentication with the remote API.
-     * @param serverUrl The base URL of the server API.
-     * @param bookmarkId The ID of the bookmark to be added.
-     * @return A Flow emitting a Result<Bookmark> representing the outcome of the add operation.
-     *         It can emit Loading, Success with the added bookmark, or Error states.
+     * Returns nothing: it throws if the server refuses, which is what makes SyncWorker retry.
      */
     override suspend fun deleteBookmark(
         xSession: String,
@@ -327,20 +321,9 @@ class BookmarksRepositoryImpl(
     }
 
     /**
-     * Edits an existing bookmark both on the remote server and in the local database.
+     * Uploads an edit, and stores what the server answers. See [BookmarksRepository.editBookmark].
      *
-     * This method performs the following steps:
-     * 1. Sends an edit request to the remote server.
-     * 2. If the server update is successful, updates the local database.
-     * 3. Emits the updated bookmark if both operations are successful.
-     *
-     * The method uses a NetworkNoCacheResource to handle the network operation and error handling.
-     *
-     * @param xSession The session token for authentication with the remote API.
-     * @param serverUrl The base URL of the server API.
-     * @param bookmark The Bookmark object containing the updated information.
-     * @return A Flow emitting a Result<Bookmark> representing the outcome of the edit operation.
-     *         It can emit Loading, Success with the updated bookmark, or Error states.
+     * Throws if the server refuses it, which is what makes SyncWorker retry.
      */
     override suspend fun editBookmark(
         xSession: String,

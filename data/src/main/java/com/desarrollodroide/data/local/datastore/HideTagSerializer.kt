@@ -8,7 +8,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * Serializer for the [HideTag] object defined in your .proto file.
+ * Serializer for the [HideTag] message defined in prefs.proto.
  */
 object HideTagSerializer : Serializer<HideTag> {
     override val defaultValue: HideTag = HideTag.getDefaultInstance()

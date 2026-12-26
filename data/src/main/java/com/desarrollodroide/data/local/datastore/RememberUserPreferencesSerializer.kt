@@ -8,7 +8,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * Serializer for the [RememberUserPreferences] object defined in user_prefs.proto.
+ * Serializer for the [RememberUserPreferences] message defined in prefs.proto.
  */
 object RememberUserPreferencesSerializer : Serializer<RememberUserPreferences> {
     override val defaultValue: RememberUserPreferences = RememberUserPreferences.getDefaultInstance()

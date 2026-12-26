@@ -42,7 +42,7 @@ fun PageLoader(modifier: Modifier = Modifier) {
         ContainedLoadingIndicator()
         Text(
             modifier = Modifier.padding(top = 16.dp),
-            text = "Fetching data from server",
+            text = "Loading bookmarks",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

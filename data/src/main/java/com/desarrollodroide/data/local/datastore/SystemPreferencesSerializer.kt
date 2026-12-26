@@ -8,7 +8,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * Serializer for the [SystemPreferencesSerializer] object defined in user_prefs.proto.
+ * Serializer for the [SystemPreferences] message defined in prefs.proto.
  */
 object SystemPreferencesSerializer : Serializer<SystemPreferences> {
     override val defaultValue: SystemPreferences = SystemPreferences.getDefaultInstance()

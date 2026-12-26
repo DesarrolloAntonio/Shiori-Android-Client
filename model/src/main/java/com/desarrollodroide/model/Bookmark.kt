@@ -18,12 +18,6 @@ data class Bookmark (
     val createEbook: Boolean,
 ){
     /**
-     * A bookmark is considered pending when it hasn't been fully processed by the server yet.
-     * This covers two cases:
-     * - The bookmark hasn't been sent to the server yet (temporary timestamp ID)
-     * - The server received it but hasn't finished processing content (no content, no image, no excerpt)
-     */
-    /**
      * Whether the server has nothing for this bookmark yet.
      *
      * Either the create has not been synced, or the server returned it with no content, image or

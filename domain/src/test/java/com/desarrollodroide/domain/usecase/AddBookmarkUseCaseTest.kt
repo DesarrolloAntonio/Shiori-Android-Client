@@ -40,7 +40,7 @@ class AddBookmarkUseCaseTest {
 
     /**
      * The worker resolves the row by the id it was scheduled with. If that is not the id the row
-     * was stored under it throws BookmarkNotFoundException and keeps retrying, and the bookmark
+     * was stored under it takes the bookmark for a deleted one and finishes, and the bookmark
      * never reaches the server.
      *
      * Bookmark's secondary constructor already stamps an id, and the use case used to stamp a
