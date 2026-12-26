@@ -1,5 +1,14 @@
 package com.desarrollodroide.pagekeeper.ui.feed
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
+import com.desarrollodroide.pagekeeper.ui.components.ListPaneWidth
+import com.desarrollodroide.pagekeeper.ui.feed.item.PendingSyncBanner
+import org.junit.Assert.assertTrue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -79,5 +88,15 @@ class ListPaneCardTest {
         card(inListPane = false)
 
         rule.onNodeWithText(bookmark.excerpt).assertIsDisplayed()
+    }
+
+    /** In the narrow list beside the reader, "Check" had no room left and was written one letter a line. */
+    @Test
+    fun checkFitsOnOneLineInTheListPane() {
+        rule.setContent { ShioriTheme { Box(Modifier.width(ListPaneWidth)) { PendingSyncBanner(onRefresh = {}) } } }
+
+        val label = rule.onNodeWithText("Check", useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+        assertTrue("${label.width} x ${label.height}", label.height < label.width)
     }
 }

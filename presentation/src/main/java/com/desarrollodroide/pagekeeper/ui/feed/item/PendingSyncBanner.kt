@@ -54,7 +54,9 @@ fun PendingSyncBanner(
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )
-            Column {
+            // Takes what the button leaves, not the other way round: in the narrow list beside the
+            // reader the button was left with the width of one letter.
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Pending server processing",
                     style = MaterialTheme.typography.labelLarge,
@@ -66,7 +68,6 @@ fun PendingSyncBanner(
                 )
             }
             if (onRefresh != null) {
-                Spacer(modifier = Modifier.weight(1f))
                 // The request takes well under a second against a nearby server, which is exactly
                 // long enough for a tap with no feedback to read as a dead button.
                 if (isRefreshing) {
