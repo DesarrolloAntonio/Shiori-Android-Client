@@ -2,6 +2,7 @@ package com.desarrollodroide.data.repository
 
 import com.desarrollodroide.model.serverTimestampNow
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -24,6 +25,7 @@ import com.desarrollodroide.network.model.BookmarkDTO
 import com.desarrollodroide.network.model.BulkAddTagsPayloadDTO
 import com.desarrollodroide.network.model.BookmarksDTO
 import com.desarrollodroide.network.model.ReadableContentResponseDTO
+import com.desarrollodroide.network.model.TagDTO
 import com.desarrollodroide.network.retrofit.NetworkBoundResource
 import com.desarrollodroide.network.retrofit.NetworkNoCacheResource
 import com.desarrollodroide.network.retrofit.RetrofitNetwork
@@ -271,7 +273,7 @@ class BookmarksRepositoryImpl(
         )
         if (response.isSuccessful) {
             response.body()?.resolvedBookmark()?.let {
-                return it.toDomainModel()
+                return it.withTagIds(xSession, serverUrl).toDomainModel()
             }
             throw IllegalStateException("Response body is null")
         } else {
@@ -410,6 +412,7 @@ class BookmarksRepositoryImpl(
                     }
                 }
                 val bookmarkDTO = editedDTO.copy(tags = editedDTO.tags.orEmpty() - toRemove.toSet())
+                    .withTagIds(xSession, serverUrl)
                 // TODO force fields to avoid invalid backend response
                 val updatedEntity = bookmarkDTO.toEntityModel().copy(
                     hasEbook = bookmark.hasEbook,
@@ -428,6 +431,38 @@ class BookmarksRepositoryImpl(
         } else {
             throw IllegalStateException("${response.errorBody()?.string()}")
         }
+    }
+
+    /**
+     * The bookmark with every tag's id filled in.
+     *
+     * Shiori answers a create and an edit with id 0 for each tag that existed already, and gives
+     * the id only of those it has just made. Stored like that, the bookmark was missing from the
+     * tag's filter until the next full sync, and "Add tags", which sets the whole list by id, had
+     * no way to name the tag and took it off the bookmark on the server.
+     *
+     * The names are looked up in the tags stored here, and in the server's for one made elsewhere.
+     * By then the upload is done, so a tag that can't be found keeps its 0 rather than failing it.
+     */
+    private suspend fun BookmarkDTO.withTagIds(xSession: String, serverUrl: String): BookmarkDTO {
+        fun TagDTO.hasNoId() = (id ?: 0) == 0
+        if (tags.orEmpty().none { it.hasNoId() }) return this
+        val ids = tagDao.getAllTags().first().filter { it.id > 0 }.associate { it.name.lowercase() to it.id }.toMutableMap()
+        if (tags.orEmpty().any { it.hasNoId() && it.name?.lowercase() !in ids }) {
+            try {
+                apiService.getTags(
+                    authorization = "Bearer $xSession",
+                    url = "${serverUrl.removeTrailingSlash()}/api/v1/tags",
+                ).body()?.message.orEmpty().forEach { tag ->
+                    tag.name?.let { name -> tag.id?.let { ids[name.lowercase()] = it } }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("BookmarksRepository", "Could not look up the ids of the bookmark's tags", e)
+            }
+        }
+        return copy(tags = tags?.map { if (it.hasNoId()) it.copy(id = ids[it.name?.lowercase()] ?: 0) else it })
     }
 
     private suspend fun removeTagFromBookmark(token: String, serverUrl: String, bookmarkId: Int, tagId: Int) {

@@ -582,7 +582,7 @@ class FeedViewModel(
             val failed = mutableListOf<Bookmark>()
             var error: Result.ErrorType? = null
             for ((index, bookmark) in uploaded.withIndex()) {
-                val failure = addTags(bookmark, newTagIds) ?: continue
+                val failure = addTags(bookmark, newTagIds, known) ?: continue
                 failed += bookmark
                 error = error ?: failure
                 if (failure is Result.ErrorType.IOError || failure is Result.ErrorType.SessionExpired) {
@@ -614,14 +614,23 @@ class FeedViewModel(
     }
 
     /** What went wrong, or null once the server has the tags. */
-    private suspend fun addTags(bookmark: Bookmark, newTagIds: List<Int>): Result.ErrorType? = try {
+    private suspend fun addTags(
+        bookmark: Bookmark,
+        newTagIds: List<Int>,
+        known: Map<String, Tag>,
+    ): Result.ErrorType? = try {
+        // The endpoint sets the whole list, so a tag left out of it is taken off on the server. One
+        // typed offline (-1) is not there yet, and the edit waiting to upload takes it. One with 0 is:
+        // earlier versions stored it without its id, so it is looked up or the bookmark is left alone.
+        val currentTagIds = bookmark.tags.filter { it.id >= 0 }.map { tag ->
+            tag.id.takeIf { it > 0 } ?: known[tag.name.lowercase()]?.id
+                ?: error("Refresh the library first: the tag \"${tag.name}\" is not on this device yet")
+        }
         bookmarksRepository.addTagsToBookmarks(
             token = settingsPreferenceDataSource.getToken(),
             serverUrl = _serverUrl.value,
             bookmarkIds = listOf(bookmark.id),
-            // A tag typed offline has no id of the server's yet, and one it does not know has the
-            // whole set refused. The edit that is waiting to upload takes that tag.
-            tagIds = (bookmark.tags.map { it.id }.filter { it > 0 } + newTagIds).distinct(),
+            tagIds = (currentTagIds + newTagIds).distinct(),
         )
         null
     } catch (e: CancellationException) {

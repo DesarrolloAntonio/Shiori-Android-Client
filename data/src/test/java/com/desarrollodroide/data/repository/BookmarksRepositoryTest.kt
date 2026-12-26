@@ -66,6 +66,7 @@ class BookmarksRepositoryTest {
     fun setup() {
         MockitoAnnotations.openMocks(this)
         kotlinx.coroutines.runBlocking { `when`(syncWorks.bookmarkIdsWithPendingChanges()).thenReturn(emptySet()) }
+        `when`(tagDao.getAllTags()).thenReturn(flowOf(emptyList()))
         bookmarksRepository = BookmarksRepositoryImpl(apiService, bookmarksDao, tagDao, bookmarkHtmlDao, errorHandler, syncWorks)
     }
 
@@ -793,5 +794,70 @@ class BookmarksRepositoryTest {
 
         assertEquals(500, refused.statusCode)
         assertEquals("the body", refused.message)
+    }
+
+    private fun answered(vararg tags: Pair<Int, String>) = BookmarkDTO(
+        89, "http://a.com", "A", "", "", 0, "2023-01-01", "2023-01-02", "",
+        true, true, true, tags.map { (id, name) -> TagDTO(id = id, name = name, nBookmarks = 0) }, true, true
+    )
+
+    private fun storedTags(vararg tags: Pair<Int, String>) = `when`(tagDao.getAllTags()).thenReturn(
+        flowOf(tags.map { (id, name) -> com.desarrollodroide.data.local.room.entity.TagEntity(id, name, 0) })
+    )
+
+    /**
+     * Shiori answers a create and an edit with id 0 for every tag that existed already; only the new
+     * ones come with theirs. Seen against a server on 2026-12-26: the bookmark was missing from that
+     * tag's filter, and "Add tags" sent a set without it, so the server took the tag off.
+     */
+    @Test
+    fun `a new bookmark's existing tags get their ids`() = runTest {
+        storedTags(1 to "kotlin")
+        `when`(apiService.addBookmark(anyString(), anyString(), anyString()))
+            .thenReturn(Response.success(SingleBookmarkResponseDTO(ok = true, message = answered(0 to "kotlin", 31 to "new"))))
+
+        val stored = bookmarksRepository.addBookmark("session", "http://test.com", answered().toDomainModel())
+
+        assertEquals(listOf(1, 31), stored.tags.map { it.id })
+        verify(apiService, never()).getTags(anyString(), anyString())
+    }
+
+    @Test
+    fun `a tag added in an edit gets its id`() = runTest {
+        storedTags(1 to "kotlin")
+        stubServerCopy(answered())
+        `when`(apiService.editBookmark(anyString(), anyString(), anyString()))
+            .thenReturn(Response.success(SingleBookmarkResponseDTO(ok = true, message = answered(0 to "kotlin"))))
+
+        bookmarksRepository.editBookmark("session", "http://test.com", answered().toDomainModel())
+
+        verify(bookmarksDao).updateBookmarkWithTags(check { assertEquals(listOf(1), it.tags.map { tag -> tag.id }) })
+    }
+
+    /** A tag made on the web since the last sync is not in the list here, but the server knows it. */
+    @Test
+    fun `a tag this device has not seen gets its id from the server`() = runTest {
+        storedTags()
+        `when`(apiService.addBookmark(anyString(), anyString(), anyString()))
+            .thenReturn(Response.success(SingleBookmarkResponseDTO(ok = true, message = answered(0 to "kotlin"))))
+        `when`(apiService.getTags(anyString(), anyString()))
+            .thenReturn(Response.success(com.desarrollodroide.network.model.TagsDTO(ok = true, message = listOf(TagDTO(id = 7, name = "kotlin", nBookmarks = 3)))))
+
+        val stored = bookmarksRepository.addBookmark("session", "http://test.com", answered().toDomainModel())
+
+        assertEquals(listOf(7), stored.tags.map { it.id })
+    }
+
+    /** The pair: the bookmark is on the server by then, so failing to look a tag up is no failed upload. */
+    @Test
+    fun `a tag whose id cannot be found does not fail the upload`() = runTest {
+        storedTags()
+        `when`(apiService.addBookmark(anyString(), anyString(), anyString()))
+            .thenReturn(Response.success(SingleBookmarkResponseDTO(ok = true, message = answered(0 to "kotlin"))))
+        `when`(apiService.getTags(anyString(), anyString())).thenAnswer { throw java.io.IOException("refused") }
+
+        val stored = bookmarksRepository.addBookmark("session", "http://test.com", answered().toDomainModel())
+
+        assertEquals(listOf("kotlin"), stored.tags.map { it.name })
     }
 }

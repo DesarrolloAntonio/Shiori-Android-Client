@@ -618,4 +618,27 @@ class FeedSyncTest {
             vm.bookmarksUiState.value.error,
         )
     }
+
+    /**
+     * Rows stored by an earlier version carry id 0 for a tag the server does have. "Add tags" sets
+     * the whole list, so sending it without that tag took it off on the server.
+     */
+    @Test
+    fun `a tag stored without its id is looked up, never dropped`() = runTest(dispatcher) {
+        addTagTo(bookmark(1, tags = listOf(Tag(id = 0, name = "Known"), Tag(id = 4, name = "a"))))
+
+        verify(bookmarksRepository).addTagsToBookmarks(any(), any(), any(), eq(listOf(7, 4)))
+    }
+
+    @Test
+    fun `a bookmark with a tag nobody knows is left alone`() = runTest(dispatcher) {
+        val vm = addTagTo(bookmark(1, tags = listOf(Tag(id = 0, name = "made on the web"))))
+
+        verify(bookmarksRepository, never()).addTagsToBookmarks(any(), any(), any(), any())
+        assertEquals(
+            "Tags added to 0 of 1 bookmarks. Refresh the library first: the tag \"made on the web\" is not on this " +
+                "device yet. The ones left are still selected.",
+            vm.bookmarksUiState.value.error,
+        )
+    }
 }
